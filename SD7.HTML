@@ -1,0 +1,2534 @@
+<!doctype html>
+<html lang="en" style="scroll-behavior: smooth;">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Unistar Biotech Ltd</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+   
+
+    <style>
+        /* =========================================================
+           VARIABLES & DEFAULTS
+           ========================================================= */
+        :root {
+            --ink: #193098;
+            --ink2: #1251b2;
+            --ink3: #1e3085;
+            --bg: #f3f9f5; /* MODIFIED: Slightly lighter background for projector clarity */
+            --panel: #fff;
+            --line: #d8e2ee;
+            --pill: #e8f0ff;
+            --pill-on: #184fdd;
+            --pill-on-ink: #fff;
+            --flag-red: #fbe4e6;
+            --flag-yellow: #fff6d7;
+            --flag-green: #e7f7ea;
+            /* Alternate Tile Colors */
+            --tile: #004aad; 
+            --tile1: #1e6091; 
+            --tile2: #1a7431; 
+            --tile3: #52489c; 
+            --modal-bg: #e6ffe6; /* Light green modal background */
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+       html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font: bold 15px/1.4 "Poppins", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink); /* Dark green text */
+    letter-spacing: 0.3px;
+}
+
+        /* =========================================================
+           HEADER & NAVIGATION
+           ========================================================= */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 2vw;
+            background: var(--panel);
+            border-bottom: 2px solid var(--line);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .brandwrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand {
+            color: var(--ink);
+            font-weight: 600;
+            font-size: 1.8rem;
+        }
+
+        .hqcrumb {
+            color: #193098;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        #filter-header {
+            position: sticky;
+            top: 10px; /* Sticky within the main content scroll area */
+            z-index: 480;
+            background: var(--bg);
+            margin-bottom: 15px;
+        }
+
+        /* All filter/control bars */
+        .select-bar, .hqs-strip, .breadcrumb {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 8px 1vw;
+            background-color: var(--panel);
+        }
+
+        #filter-header .select-bar {
+            border-bottom: 1px solid var(--line);
+        }
+        
+        /* Controls inside the new sidebar */
+        #controls-container {
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--line);
+        }
+        #controls-container > div {
+            margin-bottom: 15px;
+        }
+        #controls-container .csv-upload-top, 
+        #controls-container .MonthSelector {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+        }
+        .select-bar label, .MonthSelector label {
+            color: #2c4293;
+            font-weight: 600;
+        }
+
+        .MonthSelector select, #controls-container button {
+            width: auto;         /* instead of 100% */
+            min-width: unset;
+            max-width: 95%;
+            white-space: nowrap;
+            padding: 6px 10px;
+        }
+        
+        .select-bar select, .MonthSelector select {
+            appearance: none;
+            background: linear-gradient(90deg, #e7f0fc 70%, #cfdaf5 100%);
+            border: 1px solid #bcd;
+            padding: 6px 10px;
+            border-radius: 6px;
+            color: #193098;
+        }
+        button {
+            display: inline-block;
+            width: auto;
+            min-width: unset;
+            max-width: 95%;
+            padding: 6px 10px;
+            font-size: 12px;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+  
+        /* =========================================================
+           BREADCRUMB & PILLS
+           ========================================================= */
+        .breadcrumb {
+            color: var(--ink3);
+            font-weight: 600;
+            letter-spacing: .02em;
+        }
+
+        .breadcrumb span {
+            font-weight: 900;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .breadcrumb .bullet {
+            margin: 0 8px;
+            color: #6f8bd5;
+            text-decoration: none;
+            cursor: default;
+        }
+
+        .hqs-strip {
+            gap: 6px;
+        }
+
+        .hq-pill {
+            background: var(--pill);
+            color: #194996;
+            border: 1px solid #89a;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .hq-pill:hover {
+            transform: scale(1.05);
+            background: #dbeaef;
+        }
+
+        .hq-pill.on {
+            background: var(--pill-on);
+            color: var(--pill-on-ink);
+            transform: scale(1.05);
+        }
+
+        /* =========================================================
+           FILE UPLOAD & BUTTONS
+           ========================================================= */
+        .csv-upload-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .csv-upload-top label {
+            font-weight: 700;
+            color: #2c4293;
+        }
+
+        button, .csv-upload-top button {
+            font-size: 12px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border: 1px solid #89a;
+            background: #dbeaef;
+            color: #194996;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: auto;           /* makes button width auto */
+            min-width: unset;
+        }
+
+        button:hover, .csv-upload-top button:hover {
+            background: #eff8ff;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        button:active, .csv-upload-top button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        #reset-dashboard {
+            border-color: #c00;
+            background: #fbe4e6;
+            color: #c00;
+        }
+        
+        #apply-btn:disabled {
+            cursor: not-allowed;
+            background: #e0e0e0;
+            opacity: 0.7;
+        }
+
+        #file-name-display {
+            color: #1943a0;
+            font-weight: 700;
+            text-align: center;
+            word-break: break-all;
+        }
+        
+
+
+        /* ADDED: Full Screen Button Style */
+        #fullscreen-btn {
+            font-weight: 600;
+            padding: 8px 16px;
+        }
+        
+        /* =========================================================
+           MODAL
+           ========================================================= */
+        /* Common modal styling for both insights and welcome modal */
+        #insights-modal, #welcome-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #insights-modal.visible, #welcome-modal.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        #insights-modal-content, #welcome-modal-content {
+            background: var(--modal-bg); /* MODIFIED: Using new variable */
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            width: 800px; /* Adjusted max width */
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        #insights-modal-content {
+             width: 1200px; /* Wider modal for charts */
+        }
+        
+        #welcome-modal-content h3 {
+            color: var(--tile);
+            font-size: 1.8rem;
+            text-align: center;
+            border-bottom: 2px solid var(--line);
+            padding-bottom: 10px;
+        }
+        
+        #welcome-modal-content h4 {
+            color: var(--ink);
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        
+        #welcome-modal-content ul {
+            padding-left: 20px;
+            list-style: square;
+        }
+
+        #insights-modal-content h3 {
+            color: var(--ink);
+            font-size: 1.5rem;
+            margin-top: 0;
+            text-align: center;
+            border-bottom: 2px solid var(--line);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        #insights-modal-content .close-btn, #welcome-modal-content .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+
+        #insights-modal-content p, #welcome-modal-content p {
+            line-height: 1.8;
+            font-size: 1.1rem;
+            color: #333;
+        }
+        
+        #insights-modal-content strong, #welcome-modal-content strong {
+            color: var(--ink);
+        }
+        
+        #insights-modal-body h4 {
+            color: var(--ink2);
+            font-weight: 600;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            padding-bottom: 5px; /* Added for visual separation */
+            border-bottom: 1px dashed var(--line); /* Added for visual separation */
+        }
+        
+        .mini-chart-container {
+            width: 100%;
+            height: 200px;
+            margin-top: 20px;
+        }
+        
+        /* Modal text color classes */
+        .text-flag-red { color: #c00; font-weight: 700; }
+        .text-flag-yellow { color: #D79900; font-weight: 700; }
+        .text-flag-green { color: #1a7431; font-weight: 700; }
+
+        /* =========================================================
+           MAIN LAYOUT & PANELS
+           ========================================================= */
+        .grid {
+            max-width: 1400px;
+            margin: 8px auto;
+            padding: 0 10px; 
+        }
+        
+        .main-layout-grid {
+            display: flex; 
+            gap: 20px;
+            align-items: flex-start;
+        }
+        
+        /* NEW: Sticky, scrolling sidebar for controls and tiles */
+        .left-sidebar {
+            flex: 0 0 300px;
+            position: sticky;
+            top: 10px;
+            max-height: calc(100vh - 20px);
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0; /* Prevents flexbox overflow */
+        }
+        
+        .panel {
+            background: #fff;
+            border: 1px solid #dde4f8;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+        }
+        
+        /* REMOVED .sticky-panel class */
+
+        .section-title {
+            color: var(--ink);
+            font-weight: 900;
+            margin: 0 0 12px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        /* =========================================================
+           TILES
+           ========================================================= */
+        .tiles {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .tile {
+            background: var(--tile);
+            padding: 12px 10px;
+            border-radius: 8px;
+            border: 1px solid #d9e3ff;
+            cursor: pointer;
+            position: relative;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+        }
+
+        .tile.alt1 { background: var(--tile1); }
+        .tile.alt2 { background: var(--tile2); }
+        .tile.alt3 { background: var(--tile3); }
+
+        .tile.selected {
+            box-shadow: 0 0 0 3px #2d5bff55, 0 5px 10px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+        }
+
+        .pin {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 14px;
+            opacity: .7;
+        }
+
+        .pin.pinned { opacity: 1; }
+
+        .badge {
+            display: inline-block;
+            background: #eef3ff;
+            border: 1px solid #cfe;
+            color: #1943a0;
+            border-radius: 999px;
+            padding: 2px 6px;
+            margin-left: 6px;
+            font-weight: 600;
+        }
+        
+        /* =========================================================
+           TABLES
+           ========================================================= */
+        .table-title {
+            font-weight: 900;
+            color: #193098;
+            margin: 6px 0;
+        }
+
+        .table-wrapper {
+            overflow: auto; /* Changed for both directions */
+            max-height: 400px; /* Added for independent vertical scroll */
+        }
+        /* ADDED: Styling for the Raw Data Table to allow full horizontal scroll */
+        #raw-data-table-container {
+             max-height: 600px;
+        }
+
+        .roll-table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 800px;
+            font-size: 14px;
+        }
+
+        .roll-table th, .roll-table td {
+            border: 1px solid #e1e7fb;
+            padding: 8px 12px;
+            line-height: 1.3;
+            vertical-align: middle;
+            text-align: center;
+        }
+
+        .roll-table th {
+            background: #f5f8ff;
+            color: #1b3185;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        /* START: New CSS for sorting */
+        .roll-table th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+        .roll-table th.sortable:hover {
+            background-color: #e8f0ff;
+        }
+        .roll-table th.sort-asc::after,
+        .roll-table th.sort-desc::after {
+            content: '';
+            display: inline-block;
+            margin-left: 5px;
+            border: 4px solid transparent;
+        }
+        .roll-table th.sort-asc::after {
+            border-bottom-color: var(--ink);
+        }
+        .roll-table th.sort-desc::after {
+            border-top-color: var(--ink);
+        }
+        /* END: New CSS for sorting */
+
+        .roll-table td.kpi {
+            font-weight: 700;
+            text-align: left;
+            background: #fafcff;
+        }
+        
+        .roll-table td.kpi.bold {
+            font-weight: 900;
+        }
+
+        .roll-table .negative {
+            color: #c00;
+            font-weight: 700;
+        }
+
+        .roll-table tr:nth-child(even) { background-color: #f9fbff; }
+        .roll-table tr:nth-child(odd) { background-color: #ffffff; }
+        .roll-table tr:hover { background-color: #e8f0ff; }
+
+        .flag-red { background-color: var(--flag-red); }
+        .flag-yellow { background-color: var(--flag-yellow); }
+        .flag-green { background-color: var(--flag-green); }
+
+        /* =========================================================
+           CHART & CONTROLS
+           ========================================================= */
+        #chart-wrapper {
+            max-height: 500px; /* Independent scroll for chart area */
+            overflow-y: auto;
+            padding: 5px;
+        }
+       
+        #chart-container, #pie-chart-container {
+            border: 4px solid var(--line);
+            border-radius: 12px;
+            padding: 16px;
+            background: var(--panel);
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+        }
+
+        .chart-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-controls label {
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+
+</head>
+<body>
+    <div id="welcome-modal">
+        <div id="welcome-modal-content">
+            <button class="close-btn" onclick="closeWelcomeModal()">&times;</button>
+            <h3>Welcome to the Unistar Sales Analytics Dashboard!</h3>
+            <p>This tool is designed to provide comprehensive, hierarchical analysis of your sales performance across various organizational levels. Key features help you drill down from a national view to individual Headquarters (HQ) and analyze monthly trends.</p>
+
+            <h4>Key Features & Usage:</h4>
+            <ul>
+                <li><strong>Data Management:</strong> The CSV UPLOAD section allows for updating the underlying performance data.</li>
+                <li><strong>Hierarchy Filtering:</strong> Use the dropdowns (State, ZSM, RSM, ASM, HQ) or click on entities in the Rollup Table to drill down into specific areas.</li>
+                <li><strong>Month Filter:</strong> Use the 'From Month' and 'To Month' selectors to define the analysis period (e.g., Q1, Q2, or a custom range).</li>
+                <li><strong>Tiles:</strong> The tiles on the left select the **KPI Group** (e.g., Sales Metrics, Call Averages) that populates all charts and tables below.</li>
+            </ul>
+
+            <h4 style="margin-top: 25px;">Available KPI Groups (Examples):</h4>
+            <div id="kpi-group-list">
+                <p style="font-style: italic;">Load a CSV file to see the list of groups and their contents here.</p>
+            </div>
+            
+            <button style="display: block; width: 100%; margin-top: 25px; background: var(--tile); color: white; font-weight: bold;" onclick="closeWelcomeModal()">Start Analyzing</button>
+        </div>
+    </div>
+    
+    <div id="insights-modal">
+        <div id="insights-modal-content">
+            <button class="close-btn" onclick="closeInsightsModal()">&times;</button>
+            <h3 id="insights-modal-title">
+                <span></span>
+                <button onclick="exportToPDF()" style="background: #ef476f; color: white;">Export PDF</button>
+                <button onclick="exportToPNG()" style="background: #118ab2; color: white;">Export PNG</button>
+            </h3>
+            <div id="insights-modal-body"></div>
+        </div>
+    </div>
+    
+    <div id="app-container">
+        <div class="topbar">
+            <div class="brandwrap">
+                <div class="brand">Unistar Biotech Ltd- Analytics Dashboard</div>
+                <div class="hqcrumb" id="hq-crumb"></div>
+<button id="switch-dashboard-btn">Go to Product Analytics Dashboard</button>
+            </div>
+            <button id="export-excel-btn" style="background: #1a7431; color: white; font-weight: 600;">Export All Tables (Excel)</button>
+            <button id="fullscreen-btn">Toggle Full Screen</button>
+        </div>
+        
+        <div class="grid">
+            <div class="main-layout-grid">
+
+                <div class="left-sidebar panel">
+                    <div id="controls-container">
+                        <div class="csv-upload-top">
+                            <label>CONTROL PANEL</label>
+                            <label>CSV UPLOAD:</label>
+                            <button id="upload-btn">Choose File</button>
+                            <input id="csv-input" type="file" accept=".csv" style="display:none" />
+                            <span id="file-name-display">No file selected</span>
+                            <button id="validate-btn">Validate</button>
+                            <button id="apply-btn" disabled>Apply</button>
+                            <button id="undo-upload-btn">Undo</button>
+                            <button id="download-csv">Blank Template</button>
+                            <button id="show-raw-data-btn">Show Raw Data</button>
+                            <button id="reset-dashboard">Reset Dashboard</button>
+                        </div>
+                        <div class="MonthSelector">
+                            <label for="monthFrom">From Month:</label>
+                            <select id="monthFrom"></select>
+                            <label for="monthTo">To Month:</label>
+                            <select id="monthTo"></select>
+                            <button id="apply-month-filter">Apply Month Filter</button>
+                        </div>
+                    </div>
+                    
+                    <div class="tiles" id="main-tiles">
+                        </div>
+                </div>
+                
+  <div class="main-content">
+
+  <!-- Overall Insights Section (Moved to Top) -->
+  <div class="panel">
+    <div class="section-title">
+      <span>Overall Insights — <span id="insight-group-name"></span></span>
+      <button class="toggle-table-btn" data-target="overall-insights-content">Hide Insights</button>
+    </div>
+    <div id="overall-insights-content" style="padding-top: 10px;">
+      <p id="overall-insight-text">Select a KPI group to view key performance insights.</p>
+    </div>
+  </div>
+
+  <!-- Filter Header -->
+  <div id="filter-header">
+    <div id="select-bar" class="select-bar"></div>
+    <div id="breadcrumb" class="breadcrumb"></div>
+    <div id="hqs-strip" class="hqs-strip"></div>
+  </div>
+
+  <!-- KPIs Section -->
+  <div class="panel">
+    <div class="section-title">
+      <span>KPIs — <span id="group-name"></span></span>
+      <div>
+        <button id="show-insights-btn" style="background:#52489c; color:#fff;" disabled>
+          Show Insights
+        </button>
+        <button class="toggle-table-btn" data-target="table-container">Hide Table</button>
+      </div>
+    </div>
+    <div id="table-container" class="table-wrapper"></div>
+  </div>
+
+  <!-- Monthly Breakup -->
+  <div class="panel">
+    <div class="section-title">
+      <span>Monthly Breakup</span>
+      <button class="toggle-table-btn" data-target="monthly-table-container">Hide Table</button>
+    </div>
+    <div id="monthly-table-container" class="table-wrapper"></div>
+  </div>
+
+  <!-- Chart Section -->
+  <div class="panel chart-panel">
+    <div class="section-title">
+      <span>Chart</span>
+      <div class="chart-controls">
+        <button id="toggle-chart-btn">Hide Chart</button>
+        <select id="chart-type-select">
+          <option value="bar" selected>Bar</option>
+          <option value="line">Line</option>
+        </select>
+      </div>
+    </div>
+    <div id="chart-container" style="width:100%; height: 350px;">
+      <canvas id="myChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Pie Chart Section -->
+  <div class="panel pie-chart-panel" id="pie-chart-panel" style="display: none;">
+    <div class="section-title">
+      <span>Brand Share Distribution</span>
+    </div>
+    <div id="pie-chart-container" style="width:100%; max-width: 400px; height: 400px; margin: auto;">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Progressive Table -->
+  <div class="panel">
+    <div class="section-title">
+      <span>Monthwise Progressive Table</span>
+      <button class="toggle-table-btn" data-target="progressive-table-container">Hide Table</button>
+    </div>
+    <div id="progressive-table-container" class="table-wrapper"></div>
+  </div>
+
+  <!-- Raw Data Section -->
+  <div class="panel raw-data-panel" id="raw-data-panel" style="display: none;">
+    <div class="section-title">
+      <span>Raw Uploaded Data</span>
+      <button class="toggle-table-btn" data-target="raw-data-table-container">Hide Table</button>
+    </div>
+    <div id="raw-data-table-container" class="table-wrapper">
+      <p>Upload and apply a CSV to view the raw data here.</p>
+    </div>
+  </div>
+
+
+
+    <script>
+// =========================================================
+// DATA STRUCTURES
+// =========================================================
+let States = [];
+let ZSMs = [];
+let RSMs = [];
+let ASMs = [];
+let HQs = [];
+const monthKeys = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+let KPI_Groups = [];
+let DemoData = {};
+
+// ADDED: Global variable to store raw CSV data for the new table
+let RawCSVData = [];
+
+// =========================================================
+// STATE MANAGEMENT
+// =========================================================
+let selectedTileIndex = 0;
+let pinnedGroups = JSON.parse(localStorage.getItem("pinnedGroups") || "[]");
+let currentOrg = { state: "All", zsm: "All", rsm: "All", asm: "All", hq: "All", level: "root" };
+let currentChartType = 'bar'; 
+
+let selectedMonthFrom = 0;
+let selectedMonthTo = 11; 
+
+let pendingParsedData = null;
+let pendingOrgStructure = null;
+let pendingKPIGroups = null;
+let pendingRawCSVData = null; // Storing pending raw data separately
+let lastCommittedBackup = null;
+
+let progressiveTableSort = { key: 'YTM', direction: 'desc' }; 
+
+// =========================================================
+// UTILITY FUNCTIONS
+// =========================================================
+function fmt(val, kpiName) {
+    const isPct = /%/i.test(kpiName) || /growth/i.test(kpiName);
+    if (val == null || Number.isNaN(val)) return "--";
+    return isPct ? (Number(val).toFixed(2) + "%") : Number(val).toFixed(2);
+}
+
+function flash(msg) {
+    const d = document.createElement('div');
+    d.className = 'flash';
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 2400);
+}
+
+// Helper function for color coding logic
+function getAchPctColorClass(achPct) {
+    if (achPct == null || Number.isNaN(achPct)) return '';
+    if (achPct < 95) return 'text-flag-red';
+    if (achPct >= 95 && achPct < 99.50) return 'text-flag-yellow';
+    if (achPct >= 99.50) return 'text-flag-green';
+    return '';
+}
+
+// =========================================================
+// RENDERING FUNCTIONS
+// =========================================================
+
+function populateMonthSelector() {
+    const fromSelect = document.getElementById("monthFrom");
+    const toSelect = document.getElementById("monthTo");
+    fromSelect.innerHTML = "";
+    toSelect.innerHTML = "";
+    monthKeys.forEach((month, idx) => {
+        fromSelect.innerHTML += `<option value="${idx}">${month}</option>`;
+        toSelect.innerHTML += `<option value="${idx}">${month}</option>`;
+    });
+    fromSelect.value = selectedMonthFrom;
+    toSelect.value = selectedMonthTo;
+}
+
+function renderSelectBar() {
+    const ALL = "All"; 
+
+    const filteredStates = States;
+    const filteredZSMs = ZSMs.filter(z => currentOrg.state === ALL || z.state === currentOrg.state);
+    const filteredRSMs = RSMs.filter(r => currentOrg.zsm === ALL || r.zsm === currentOrg.zsm);
+    const filteredASMs = ASMs.filter(a => currentOrg.rsm === ALL || a.rsm === currentOrg.rsm);
+    const filteredHQs = HQs.filter(h => currentOrg.asm === ALL || h.asm === currentOrg.asm);
+
+    const generateOptions = (arr, valKey, textKey, selected, allLabel) => {
+        let options = `<option value="All">-- ${allLabel} --</option>`;
+        options += arr.map(o => `<option value="${o[valKey]}" ${o[valKey] === selected ? 'selected' : ''}>${o[textKey]}</option>`).join('');
+        return options;
+    };
+
+    const stateOpts = generateOptions(filteredStates, 'name', 'name', currentOrg.state, 'All States');
+    const zsmOpts = generateOptions(filteredZSMs, 'name', 'name', currentOrg.zsm, 'All ZSMs');
+    const rsmOpts = generateOptions(filteredRSMs, 'name', 'name', currentOrg.rsm, 'All RSMs');
+    const asmOpts = generateOptions(filteredASMs, 'name', 'name', currentOrg.asm, 'All ASMs');
+    const hqOpts = generateOptions(filteredHQs, 'name', 'name', currentOrg.hq, 'All HQs');
+
+    document.getElementById('select-bar').innerHTML = `
+        <label>State:</label><select id="state-select">${stateOpts}</select>
+        <label>ZSM:</label><select id="zsm-select">${zsmOpts}</select>
+        <label>RSM:</label><select id="rsm-select">${rsmOpts}</select>
+        <label>ASM:</label><select id="asm-select">${asmOpts}</select>
+        <label>HQ:</label><select id="hq-select">${hqOpts}</select>`;
+
+    document.getElementById('state-select').onchange = e => updateOrg('state', e.target.value);
+    document.getElementById('zsm-select').onchange = e => updateOrg('zsm', e.target.value);
+    document.getElementById('rsm-select').onchange = e => updateOrg('rsm', e.target.value);
+    document.getElementById('asm-select').onchange = e => updateOrg('asm', e.target.value);
+    document.getElementById('hq-select').onchange = e => updateOrg('hq', e.target.value);
+}
+
+function renderBreadcrumb() {
+     const levels = ['state', 'zsm', 'rsm', 'asm', 'hq'];
+     let html = '';
+     let path = '';
+     levels.forEach((level, i) => {
+         const val = currentOrg[level];
+         if (val && val !== 'All') {
+             if (html) html += `<span class="bullet">|</span>`;
+             html += `<span onclick="updateOrg('${level}', '${val}')">${val}</span>`;
+             path += (path ? ' | ' : '') + val;
+         }
+     });
+     document.getElementById('breadcrumb').innerHTML = html || 'Overall View';
+     document.getElementById('hq-crumb').textContent = path || 'National';
+}
+
+function renderHqStrip() {
+     if (currentOrg.asm === 'All' || !currentOrg.asm) {
+         document.getElementById('hqs-strip').innerHTML = '';
+         return;
+     }
+     const list = HQs.filter(h => h.asm === currentOrg.asm);
+     document.getElementById('hqs-strip').innerHTML =
+         list.map(h => `<span class="hq-pill ${h.name === currentOrg.hq ? 'on' : ''}" onclick="updateOrg('hq','${h.name}')">${h.name}</span>`).join('');
+}
+
+function renderTiles() {
+    const colors = ["", "alt1", "alt2", "alt3"];
+    const groups = KPI_Groups.slice().sort((a, b) => {
+        const ap = pinnedGroups.includes(a.group) ? -1 : 0;
+        const bp = pinnedGroups.includes(b.group) ? -1 : 0;
+        return ap - bp;
+    });
+    const html = groups.map((g, idx) => {
+        const realIdx = KPI_Groups.findIndex(x => x.group === g.group);
+        const pinned = pinnedGroups.includes(g.group);
+        return `<div class="tile ${colors[idx % colors.length]} ${selectedTileIndex === realIdx ? 'selected' : ''}"
+                     tabindex="0" onclick="selectTile(${realIdx})">
+                     <div class="title">${g.group}${pinned ? '<span class="badge">📌</span>' : ''}</div>
+                     <div class="pin ${pinned ? 'pinned' : ''}" title="${pinned ? 'Unpin' : 'Pin'}"
+                          onclick="event.stopPropagation();togglePin('${g.group}')">${pinned ? '📌' : '📍'}</div>
+                   </div>`;
+    }).join('');
+    document.getElementById('main-tiles').innerHTML = html;
+
+    // Enable or disable insights button based on if a tile is selected
+    document.getElementById('show-insights-btn').disabled = KPI_Groups.length === 0;
+
+    // Update Welcome Modal KPI list
+    const kpiListElement = document.getElementById('kpi-group-list');
+    if (KPI_Groups.length > 0) {
+         kpiListElement.innerHTML = `<ul style="font-size: 1rem;">${KPI_Groups.map(g => 
+            `<li><strong>${g.group}:</strong> ${g.items.map(i => i.kpi).join(', ')}</li>`
+         ).join('')}</ul>`;
+    } else {
+         kpiListElement.innerHTML = `<p style="font-style: italic;">Load a CSV file to see the list of groups and their contents here.</p>`;
+    }
+}
+// Function to calculate aggregate YTM % Achievement (Total Ach / Total Target)
+function getYTMPctAchFromHQs(groupName, targetKPI, achKPI, hqList) {
+  const targetVals = hqList.map(hq => DemoData[hq]?.groups?.[groupName]?.[targetKPI]?.ytm).filter(v => v != null && !Number.isNaN(v));
+  const achVals = hqList.map(hq => DemoData[hq]?.groups?.[groupName]?.[achKPI]?.ytm).filter(v => v != null && !Number.isNaN(v));
+  const totalTarget = targetVals.reduce((a, b) => a + b, 0);
+  const totalAch = achVals.reduce((a, b) => a + b, 0);
+  return totalTarget > 0 ? (totalAch / totalTarget) * 100 : null;
+}
+
+
+function isRollupAverageKPI(kpiName) {
+  const avgKPIs = ['Working Days', 'Dr Call', 'Ch Call'];
+  return avgKPIs.some(k => kpiName.includes(k));
+}
+
+function renderRollupTable() {
+  const group = KPI_Groups[selectedTileIndex];
+  if (!group) {
+    document.getElementById('group-name').textContent = "";
+    document.getElementById('table-container').innerHTML = "No KPI Groups loaded.";
+    return;
+  }
+
+  document.getElementById('group-name').textContent = group.group;
+  const children = getChildrenOfFocus();
+  const overallHQs = getHQsInScope(currentOrg);
+  const header = ['KPI', 'Over All'].concat(children.map(c => c.name));
+  const rows = [];
+
+  const targetKPI = group.items.find(i => i.kpi.toLowerCase().includes('target'))?.kpi;
+  const achKPI = group.items.find(i => i.kpi.toLowerCase().includes('net ach') || i.kpi.toLowerCase().includes('achievement'))?.kpi;
+
+  group.items.forEach(item => {
+    const isPctAchKPI = item.kpi.toLowerCase().includes('% ach');
+    const requiresAvg = isRollupAverageKPI(item.kpi) || item.logic === 'avg' || isPctAchKPI;
+
+    let overallVal;
+    if (isPctAchKPI && targetKPI && achKPI) {
+      overallVal = getYTMPctAchFromHQs(group.group, targetKPI, achKPI, overallHQs);
+    } else {
+      const rawVals = overallHQs.map(hq => DemoData[hq]?.groups?.[group.group]?.[item.kpi]?.ytm)
+                                .filter(v => v != null && !Number.isNaN(v));
+      overallVal = rawVals.length === 0 ? null :
+                   requiresAvg ? rawVals.reduce((a, b) => a + b, 0) / rawVals.length :
+                                 rawVals.reduce((a, b) => a + b, 0);
+    }
+
+    const cells = [`<td class="kpi">${item.kpi}</td>`];
+    cells.push(`<td class="${overallVal < 0 ? 'negative' : ''}">${fmt(overallVal, item.kpi)}</td>`);
+
+    children.forEach(child => {
+      const childScope = { ...currentOrg, [child.type]: child.name };
+      const hqList = getHQsInScope(childScope);
+
+      let childVal;
+      if (isPctAchKPI && targetKPI && achKPI) {
+        childVal = getYTMPctAchFromHQs(group.group, targetKPI, achKPI, hqList);
+      } else {
+        const vals = hqList.map(hq => DemoData[hq]?.groups?.[group.group]?.[item.kpi]?.ytm)
+                           .filter(v => v != null && !Number.isNaN(v));
+        childVal = vals.length === 0 ? null :
+                   requiresAvg ? vals.reduce((a, b) => a + b, 0) / vals.length :
+                                 vals.reduce((a, b) => a + b, 0);
+      }
+
+      cells.push(`<td class="${childVal < 0 ? 'negative' : ''}">${fmt(childVal, item.kpi)}</td>`);
+    });
+
+    rows.push(cells);
+  });
+
+  const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+  const title = `${group.group} | ${focusName}`;
+  const thead = `<thead><tr>${header.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+  const tbody = `<tbody>${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</tbody>`;
+  document.getElementById('table-container').innerHTML =
+    `<div class="table-title">${title}</div><table id="kpi-rollup-table" class="roll-table">${thead}${tbody}</table>`;
+}
+
+// =========================================================
+// ON-SCREEN INSIGHTS LOGIC - EXPANDED
+// =========================================================
+function renderOverallInsight() {
+    const group = KPI_Groups[selectedTileIndex];
+    const nameElement = document.getElementById('insight-group-name');
+    const contentElement = document.getElementById('overall-insight-text');
+
+    if (!group) { 
+        nameElement.textContent = "";
+        contentElement.innerHTML = "No KPI Group selected.";
+        return;
+    }
+
+    nameElement.textContent = group.group;
+    
+    const allHQs = getHQsInScope(currentOrg);
+    if (allHQs.length === 0) {
+        contentElement.innerHTML = `<p><strong>No data available for the current filters.</strong> Please check your selections and try again.</p>`;
+        return;
+    }
+
+    // --- Core Data Setup ---
+    const mainKPI = group.items[0];
+    const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+    const overallData = aggregateKPIOverHQs(group.group, mainKPI, allHQs);
+    const children = getChildrenOfFocus();
+    
+    // Identify Target/Achievement KPIs for Ranking Logic
+    const achKPI = group.items.find(i => i.kpi.toLowerCase().includes('net ach') || i.kpi.toLowerCase().includes('achievement') || i.kpi.toLowerCase().includes('sales'));
+    const targetKPI = group.items.find(i => i.kpi.toLowerCase().includes('target'));
+
+    const fromMonth = monthKeys[selectedMonthFrom];
+    const toMonth = monthKeys[selectedMonthTo];
+
+    // =========================================================
+    // SECTION 1: NARRATIVE OPENING & PRIMARY KPI STATUS
+    // =========================================================
+    let html = `<p style="font-style: italic;">Welcome to the high-level summary for the **${group.group}** group. This analysis provides a quick snapshot of how our ${focusName} team has performed from ${fromMonth} to ${toMonth}, setting the stage for deeper insights.</p>`;
+    
+    html += `<h4 style="color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: 5px;">Primary KPI Status</h4>`;
+
+    if (overallData.ytm !== null) {
+        html += `<p>The overall benchmark for the primary metric, **${mainKPI.kpi}**, stands at <strong>${fmt(overallData.ytm, mainKPI.kpi)}</strong> for the entire ${focusName} scope.</p>`;
+    } else {
+        html += `<p>The primary KPI, **${mainKPI.kpi}**, could not be calculated due to missing data.</p>`;
+    }
+
+    // =========================================================
+    // SECTION 2: RANKED PERFORMANCE BREAKDOWN (The core change)
+    // =========================================================
+    if (children.length > 0) {
+        const entityType = children[0].type;
+        
+        // --- 1. Map Child Data and Calculate Ranks ---
+        const childData = children.map(child => {
+            const childScope = { ...currentOrg, [child.type]: child.name };
+            const childHQs = getHQsInScope(childScope);
+            
+            // Get YTM Achievement for the main KPI
+            const achievement = aggregateKPIOverHQs(group.group, mainKPI, childHQs).ytm;
+            let target = null;
+            let achPct = null;
+
+            // Calculate Target and % Ach if available and relevant (Only for the primary achievement KPI)
+            if (achKPI && achKPI.kpi === mainKPI.kpi && targetKPI) {
+                target = aggregateKPIOverHQs(group.group, targetKPI, childHQs).ytm;
+                if (target !== null && target > 0 && achievement !== null) {
+                    achPct = (achievement / target) * 100;
+                }
+            }
+            
+            return { name: child.name, achievement, target, achPct, type: entityType };
+        }).filter(c => c.achievement !== null && !Number.isNaN(c.achievement));
+
+        
+        // --- 2. Sorting Logic ---
+        // Determine the KPI to rank by: % Ach first if available, otherwise by raw Achievement.
+        const sortKey = (achKPI && achKPI.kpi === mainKPI.kpi && targetKPI) ? 'achPct' : 'achievement';
+        
+        childData.sort((a, b) => {
+            // Priority: Rank by the primary sort key (achPct or achievement)
+            let valA = a[sortKey] !== null ? a[sortKey] : (a.achievement !== null ? a.achievement : -Infinity);
+            let valB = b[sortKey] !== null ? b[sortKey] : (b.achievement !== null ? b.achievement : -Infinity);
+            
+            return valB - valA; // Descending order (Highest is Rank 1)
+        });
+
+        // --- 3. Render Ranked List ---
+        html += `<h4 style="color: var(--ink2); border-bottom: 1px solid var(--ink2); padding-bottom: 5px; margin-top: 20px;">Performance Ranking (${entityType})</h4>`;
+        html += `<p>Entities are ranked based on their **${mainKPI.kpi}** performance${sortKey === 'achPct' ? ' (prioritizing \% Achievement)' : ''}. This list provides a clear view of performance differentials.</p>`;
+        
+        html += `<div style="max-height: 300px; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--pill);">`;
+        html += `<ol style="margin: 0; padding-left: 20px;">`;
+        
+        childData.forEach((data, index) => {
+            const rank = index + 1;
+            const rankText = `**Rank ${rank}: ${data.name}**`;
+            let detail = `Achieved <strong>${fmt(data.achievement, mainKPI.kpi)}</strong>.`;
+            
+            if (sortKey === 'achPct' && data.target !== null) {
+                const colorClass = getAchPctColorClass(data.achPct);
+                detail = `Achieved <strong>${fmt(data.achievement, mainKPI.kpi)}</strong> against a Target of <strong>${fmt(data.target, targetKPI.kpi)}</strong>, resulting in <strong class="${colorClass}">${fmt(data.achPct, '%')} Ach.</strong>`;
+            }
+            
+            html += `<li>${rankText}: ${detail}</li>`;
+        });
+        
+        html += `</ol></div>`;
+
+    } else if (currentOrg.hq !== 'All') {
+        html += `<p style="margin-top: 20px;">**Single HQ View**: Comparisons are not applicable. View the detailed <strong>Monthly Breakup</strong> table below for trend analysis.</p>`;
+    }
+
+    // Modal Prompt
+    html += `<p style="margin-top: 25px; font-style: italic; color: #555; text-align: center;">**Click 'Show Insights' for a full, exportable report with comparison charts for all KPIs in this group.**</p>`;
+
+    contentElement.innerHTML = html;
+}
+function renderMonthlyTable() {
+    const group = KPI_Groups[selectedTileIndex];
+    const container = document.getElementById('monthly-table-container');
+
+    if (currentOrg.hq === 'All') {
+        container.innerHTML = "Select a single HQ to see its monthly breakup.";
+        return;
+    }
+    if (!container || !group) return;
+
+    const hqData = DemoData[currentOrg.hq]?.groups?.[group.group];
+    if (!hqData) {
+        container.innerHTML = "No data available for this HQ and group.";
+        return;
+    }
+
+    const fromIdx = selectedMonthFrom;
+    const toIdx = selectedMonthTo;
+    const selectedMonths = monthKeys.slice(fromIdx, toIdx + 1);
+    const monthlyHeaders = ["KPI", ...selectedMonths, "YTM"];
+    
+    // --- Identify Target and Achievement KPIs for Conditional Flagging and Bolding---
+    const targetItem = group.items.find(item => item.kpi.toLowerCase().includes('target'));
+    const achItem = group.items.find(item => item.kpi.toLowerCase().includes('net ach') || item.kpi.toLowerCase().includes('achievement'));
+    const pctAchItem = group.items.find(item => item.kpi.toLowerCase().includes('% ach'));
+    
+    // Flag for bolding Ach/Pct Ach KPIs
+    const isNetAch = (item) => item.kpi.toLowerCase().includes('net ach') || item.kpi.toLowerCase().includes('achievement');
+    const isPctAch = (item) => item.kpi.toLowerCase().includes('% ach');
+
+    const targetMonthlyVals = targetItem ? (hqData[targetItem.kpi]?.m || []) : [];
+    const achMonthlyVals = achItem ? (hqData[achItem.kpi]?.m || []) : [];
+    
+    // Cache monthly % Ach values if we need to calculate them manually
+    const manualPctAch = Array(12).fill(null);
+    if (targetItem && achItem) {
+        for(let i = 0; i < 12; i++) {
+            const targetVal = targetMonthlyVals[i];
+            const achVal = achMonthlyVals[i];
+            // CORRECTED: Monthly % Ach calculation (Total Ach / Total Target)
+            if (targetVal != null && achVal != null && targetVal > 0) {
+                manualPctAch[i] = (achVal / targetVal) * 100;
+            }
+        }
+    }
+
+    const rows = group.items.map(item => {
+        const monthlyVals = hqData[item.kpi]?.m || [];
+        const monthlySlice = monthlyVals.slice(fromIdx, toIdx + 1);
+        const validVals = monthlySlice.filter(v => v != null && !Number.isNaN(v));
+
+        let ytmVal = hqData[item.kpi]?.ytm;
+
+        const isAvgKPI = ["Dr Call", "Ch Call"].includes(item.kpi);
+        const isPercentKPI = item.kpi.includes('%');
+        const isPrescriberKPI = item.kpi.toLowerCase().includes('prescriber');
+
+        // Override logic based on KPI type
+        if (isAvgKPI) {
+            ytmVal = validVals.length > 0
+                ? validVals.reduce((sum, v) => sum + v, 0) / validVals.length
+                : null;
+        } else if (isPrescriberKPI) {
+            ytmVal = validVals.length > 0
+                ? validVals[validVals.length - 1]
+                : null;
+        } else if ((ytmVal == null || Number.isNaN(ytmVal)) && isPercentKPI) {
+            ytmVal = validVals.length > 0
+                ? validVals[validVals.length - 1]
+                : null;
+        }
+        
+        // --- Cell Generation and Conditional Flagging ---
+        const kpiBoldClass = isNetAch(item) || isPctAch(item) ? 'bold' : '';
+        const cells = [
+            `<td class="kpi ${kpiBoldClass}">${item.kpi}</td>`
+        ];
+
+        monthlySlice.forEach((val, i) => {
+            let flagClass = '';
+            let valToDisplay = val;
+            let achPct = null;
+            const fullYearIndex = fromIdx + i;
+            
+            // 1. Determine the % Ach value (either direct KPI value or calculated value)
+            if (item.kpi === pctAchItem?.kpi && val != null) {
+                achPct = val; // Direct % Ach KPI
+            } else if (item.kpi === achItem?.kpi && targetItem) {
+                // Calculate % Ach for the Achievement row based on the manual calculation
+                achPct = manualPctAch[fullYearIndex];
+            }
+
+            // 2. Apply Flagging Logic if % Ach is available (Applies to both Ach and % Ach rows)
+            if (achPct !== null && !Number.isNaN(achPct)) {
+                if (achPct < 95) {
+                    flagClass = 'flag-red';
+                } else if (achPct >= 95 && achPct < 99.50) {
+                    flagClass = 'flag-yellow';
+                } else if (achPct >= 99.50) {
+                    flagClass = 'flag-green';
+                }
+            }
+
+            const negativeClass = (typeof valToDisplay === 'number' && valToDisplay < 0) ? 'negative' : '';
+            cells.push(`<td class="${flagClass} ${negativeClass}">${fmt(valToDisplay, item.kpi)}</td>`);
+        });
+
+        // Add YTM value
+        const ytmNegativeClass = (typeof ytmVal === 'number' && ytmVal < 0) ? 'negative' : '';
+        cells.push(`<td class="${ytmNegativeClass}">${fmt(ytmVal, item.kpi)}</td>`);
+        
+        return `<tr>${cells.join('')}</tr>`;
+    });
+
+    const thead = `<thead><tr>${monthlyHeaders.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+    const tbody = `<tbody>${rows.join('')}</tbody>`;
+    const title = `${group.group} | ${currentOrg.hq}`;
+    container.innerHTML = `<div class="table-title">${title}</div><table id="monthly-breakup-table" class="roll-table">${thead}${tbody}</table>`; // Added ID for export
+}
+
+function renderProgressiveTable() {
+    const container = document.getElementById('progressive-table-container');
+    const group = KPI_Groups[selectedTileIndex];
+
+    if (!group) {
+        container.innerHTML = "No KPI Group selected.";
+        return;
+    }
+
+    const children = getChildrenOfFocus();
+    if (children.length === 0) {
+        container.innerHTML = "This view has no child entities to display in a progressive table. Please select a specific HQ to see its monthly data in the 'Monthly Breakup' table below.";
+        return;
+    }
+
+    const fromIdx = selectedMonthFrom;
+    const toIdx = selectedMonthTo;
+    const visibleMonths = monthKeys.slice(fromIdx, toIdx + 1);
+    const headers = ['Entity', 'KPI', ...visibleMonths, 'YTM'];
+
+    let tableData = [];
+    const totalsByKPI = {};
+
+    // 1. Aggregate data for each child and KPI
+    children.forEach(child => {
+        let childScope = { ...currentOrg };
+        childScope[child.type] = child.name;
+        const hqsForChild = getHQsInScope(childScope);
+
+        group.items.forEach(item => {
+            const kpi = item.kpi;
+            // NOTE: We only sum non-percentage KPIs for the TOTAL rows
+            const isPercentKPI = kpi.includes('%');
+            const monthlyVals = aggregateMonthlyKPIOverHQs(group.group, item, hqsForChild);
+            const ytmVal = aggregateKPIOverHQs(group.group, item, hqsForChild).ytm;
+
+            const row = {
+                Entity: child.name,
+                KPI: kpi,
+                ...Object.fromEntries(monthKeys.map((m, i) => [m, monthlyVals[i]])),
+                YTM: ytmVal
+            };
+            tableData.push(row);
+
+            // Accumulate totals for non-% KPIs
+            if (!isPercentKPI) {
+                if (!totalsByKPI[kpi]) {
+                    totalsByKPI[kpi] = { ...Object.fromEntries(monthKeys.map(m => [m, 0])), YTM: 0 };
+                }
+                monthKeys.forEach((m, i) => {
+                    const val = monthlyVals[i];
+                    if (typeof val === 'number' && !Number.isNaN(val)) {
+                        totalsByKPI[kpi][m] += val;
+                    }
+                });
+                if (typeof ytmVal === 'number' && !Number.isNaN(ytmVal)) {
+                    totalsByKPI[kpi].YTM += ytmVal;
+                }
+            }
+        });
+    });
+
+    // 2. Add total rows for non-% KPIs
+    const totalRows = Object.entries(totalsByKPI).map(([kpi, totals]) => ({
+        Entity: 'Total',
+        KPI: kpi,
+        ...totals
+    }));
+
+    // 3. Add calculated % rows if both Target and Net Ach totals exist
+    // Assuming 'Target' and 'Net Ach' are the aggregation base
+    const targetTotal = totalRows.find(r => r.KPI.toLowerCase().includes('target'));
+    const achTotal = totalRows.find(r => r.KPI.toLowerCase().includes('net ach'));
+    
+    if (targetTotal && achTotal) {
+        const percentRow = {
+            Entity: 'Total',
+            KPI: '% Ach' // Explicitly adding the calculated % Ach row
+        };
+        monthKeys.forEach(m => {
+            const target = targetTotal[m];
+            const ach = achTotal[m];
+            // CORRECTED: Progressive table % Ach calculation (Total Ach / Total Target)
+            percentRow[m] = target > 0 ? (ach / target) * 100 : null;
+        });
+        const totalTarget = targetTotal.YTM;
+        const totalAch = achTotal.YTM;
+        percentRow.YTM = totalTarget > 0 ? (totalAch / totalTarget) * 100 : null;
+        totalRows.push(percentRow);
+    }
+
+    // 4. Sort only non-total rows
+    const { key, direction } = progressiveTableSort;
+    const sortedRows = tableData.filter(row => row.Entity !== 'Total');
+    sortedRows.sort((a, b) => {
+        const valA = a[key];
+        const valB = b[key];
+        if (valA === null) return 1;
+        if (valB === null) return -1;
+        let result = typeof valA === 'string' ? valA.localeCompare(valB) : valA - valB;
+        return direction === 'asc' ? result : -result;
+    });
+
+    const finalTableData = [...sortedRows, ...totalRows];
+
+    // 5. Build the HTML table
+    const thead = `<thead><tr>${headers.map(h => {
+        const sortClass = key === h ? (direction === 'asc' ? 'sort-asc' : 'sort-desc') : '';
+        return `<th class="sortable ${sortClass}" data-sort-key="${h}">${h}</th>`;
+    }).join('')}</tr></thead>`;
+
+    const tbody = `<tbody>${finalTableData.map(row => {
+        const cells = headers.map(header => {
+            const value = row[header];
+            if (header === 'Entity' || header === 'KPI') {
+                return `<td class="kpi">${value}</td>`;
+            }
+            const isNegative = typeof value === 'number' && value < 0;
+            return `<td class="${isNegative ? 'negative' : ''}">${fmt(value, row.KPI)}</td>`;
+        });
+        return `<tr>${cells.join('')}</tr>`;
+    }).join('')}</tbody>`;
+
+    const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+    const title = `Monthwise Rollup | ${group.group} for ${focusName}`;
+    container.innerHTML = `<div class="table-title">${title}</div><table id="progressive-rollup-table" class="roll-table">${thead}${tbody}</table>`; // Added ID for export
+}
+
+// =========================================================
+// NEW: Raw Data Table Rendering
+// =========================================================
+function renderRawDataTable() {
+    const container = document.getElementById('raw-data-table-container');
+    if (!RawCSVData || RawCSVData.length === 0) {
+        container.innerHTML = "<p>No raw CSV data has been loaded and applied to the dashboard yet.</p>";
+        return;
+    }
+
+    const headers = Object.keys(RawCSVData[0] || {});
+    if (headers.length === 0) {
+        container.innerHTML = "<p>Raw data is empty or malformed.</p>";
+        return;
+    }
+
+    // Build the table header
+    const thead = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+
+    // Build the table body
+    const tbody = `<tbody>${RawCSVData.map(row => {
+        const cells = headers.map(header => {
+            let value = row[header];
+            // Format numeric values if they are recognized as such
+            if (!isNaN(parseFloat(value)) && isFinite(value)) {
+                value = Number(value).toFixed(2);
+            }
+            return `<td>${value}</td>`;
+        }).join('');
+        return `<tr>${cells}</tr>`;
+    }).join('')}</tbody>`;
+
+    const title = `Raw CSV Data (${RawCSVData.length} records)`;
+    container.innerHTML = `<div class="table-title">${title}</div><table id="raw-data-table" class="roll-table">${thead}${tbody}</table>`; // Added ID for export
+}
+
+// NEW: Aggregate Monthly % Ach (Total Monthly Ach / Total Monthly Target)
+function aggregateMonthlyPctAch(group, targetKPI, achKPI, hqList) {
+    const targetSums = Array(12).fill(0);
+    const achSums = Array(12).fill(0);
+    let validGroupFound = false;
+
+    hqList.forEach(hq => {
+        const monthlyTarget = DemoData[hq]?.groups?.[group]?.[targetKPI]?.m;
+        const monthlyAch = DemoData[hq]?.groups?.[group]?.[achKPI]?.m;
+
+        if (monthlyTarget && monthlyAch) {
+            validGroupFound = true;
+            for (let i = 0; i < 12; i++) {
+                if (monthlyTarget[i] != null && !Number.isNaN(monthlyTarget[i])) {
+                    targetSums[i] += monthlyTarget[i];
+                }
+                if (monthlyAch[i] != null && !Number.isNaN(monthlyAch[i])) {
+                    achSums[i] += monthlyAch[i];
+                }
+            }
+        }
+    });
+
+    if (!validGroupFound) {
+        return Array(12).fill(null);
+    }
+
+    return achSums.map((ach, i) => 
+        (targetSums[i] > 0) ? (ach / targetSums[i]) * 100 : null
+    );
+}
+
+
+        // ---------- UPDATED: Chart rendering for ALL dropdown levels ----------
+function renderChartJS() {
+    const container = document.getElementById('chart-container');
+    const group = KPI_Groups[selectedTileIndex];
+    if (!group) {
+        container.style.display = 'none';
+        return;
+    }
+
+    const hqList = getHQsInScope(currentOrg);
+    if (!hqList || hqList.length === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = 'block';
+
+    const fromIdx = selectedMonthFrom;
+    const toIdx = selectedMonthTo;
+    const labels = monthKeys.slice(fromIdx, toIdx + 1);
+
+    const primaryAxisItems = group.items.filter(item => !item.kpi.includes('%'));
+    const secondaryAxisItems = group.items.filter(item => item.kpi.includes('%'));
+
+    const datasets = [];
+
+    const tileColors = [
+        "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728",
+        "#9467bd", "#8c564b", "#e377c2", "#7f7f7f",
+        "#bcbd22", "#17becf", "#ff1493", "#00ced1"
+    ];
+    
+    // Identify KPIs for the new % Ach aggregation in the chart
+    const achKPI_Chart = group.items.find(i => i.kpi.toLowerCase().includes('net ach') || i.kpi.toLowerCase().includes('achievement'))?.kpi;
+    const targetKPI_Chart = group.items.find(i => i.kpi.toLowerCase().includes('target'))?.kpi;
+    const pctAchKPI_Chart = group.items.find(i => i.kpi.toLowerCase().includes('% ach'))?.kpi;
+
+
+    // Primary KPIs
+    primaryAxisItems.forEach((c, i) => {
+        const aggregatedMonthly = aggregateMonthlyKPIOverHQs(group.group, c, hqList).slice(fromIdx, toIdx + 1);
+        const hasData = aggregatedMonthly.some(v => v != null && !Number.isNaN(v));
+        if (!hasData) return;
+
+        let baseColor;
+        if (c.kpi.includes("Gross Sales")) {
+            baseColor = "#008080"; // Teal
+        } else if (c.kpi.toLowerCase().includes("target")) {
+            baseColor = "#228B22"; // Green
+        } else {
+            baseColor = tileColors[(selectedTileIndex + i) % tileColors.length];
+        }
+
+        const backgroundColor = aggregatedMonthly.map(v =>
+            (typeof v === 'number' && v < 0) ? "rgba(220,20,60,0.8)" : baseColor + "aa"
+        );
+        const borderColor = aggregatedMonthly.map(v =>
+            (typeof v === 'number' && v < 0) ? "rgba(220,20,60,1)" : baseColor
+        );
+
+        datasets.push({
+            label: c.kpi,
+            data: aggregatedMonthly,
+            borderColor: borderColor,
+            backgroundColor: backgroundColor,
+            yAxisID: 'y',
+            type: currentChartType,
+            ...(currentChartType === 'bar' ? { borderWidth: 1 } : {})
+        });
+    });
+
+    // Secondary KPIs (%)
+    secondaryAxisItems.forEach((c, i) => {
+        let aggregatedMonthly;
+
+        if (c.kpi === pctAchKPI_Chart && achKPI_Chart && targetKPI_Chart) {
+             // CRITICAL FIX: Use the new function for accurate aggregate % Ach line chart
+             aggregatedMonthly = aggregateMonthlyPctAch(group.group, targetKPI_Chart, achKPI_Chart, hqList).slice(fromIdx, toIdx + 1);
+        } else {
+             // For other percentage KPIs (like Brand Share %), use the standard monthly average
+             aggregatedMonthly = aggregateMonthlyKPIOverHQs(group.group, c, hqList).slice(fromIdx, toIdx + 1);
+        }
+        
+        const hasData = aggregatedMonthly.some(v => v != null && !Number.isNaN(v));
+        if (!hasData) return;
+
+        let border, bg;
+
+        if (c.kpi.includes("Power Brand % Share")) {
+            border = "#5D3A00";     // Dark Brown
+            bg = "#5D3A00AA";
+        } else if (c.kpi.includes("Other Brand % Share")) {
+            border = "#B7410E";     // Rust Orange
+            bg = "#B7410EAA";
+        } else {
+            border = tileColors[(selectedTileIndex + i) % tileColors.length];
+            bg = border + "55";
+        }
+
+        datasets.push({
+            label: c.kpi,
+            data: aggregatedMonthly,
+            borderColor: border,
+            backgroundColor: bg,
+            yAxisID: 'y1',
+            type: 'line',
+            tension: 0.3,
+            pointBackgroundColor: aggregatedMonthly.map(v =>
+                (typeof v === 'number' && v < 0) ? "rgba(220,20,60,1)" : border
+            )
+        });
+    });
+
+    if (datasets.length === 0) {
+        container.style.display = 'none';
+        return;
+    }
+
+    const ctx = document.getElementById('myChart').getContext('2d');
+    if (window.myChartInstance) {
+        try { window.myChartInstance.destroy(); } catch (e) {
+            console.warn("Chart destroy failed", e);
+        }
+        window.myChartInstance = null;
+    }
+
+    const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+
+    window.myChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { position: 'top' },
+                title: { display: true, text: `${group.group} | ${focusName}` }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    title: { display: true, text: 'Values' },
+                    beginAtZero: true
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    title: { display: true, text: 'Percentage (%)' },
+                    grid: { drawOnChartArea: false },
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function renderPieChart() {
+    const piePanel = document.getElementById('pie-chart-panel');
+    const group = KPI_Groups[selectedTileIndex];
+
+    if (!group || !group.group.toLowerCase().includes('brand group share %')) {
+        piePanel.style.display = 'none';
+        if (window.myPieChartInstance) {
+            try { window.myPieChartInstance.destroy(); } catch (e) { console.warn("pie destroy:", e); }
+            window.myPieChartInstance = null;
+        }
+        return;
+    }
+    piePanel.style.display = 'block';
+
+    const hqsInScope = getHQsInScope(currentOrg);
+    const labels = [];
+    const data = [];
+
+    group.items.forEach(item => {
+        const aggregate = aggregateKPIOverHQs(group.group, item, hqsInScope);
+        if (aggregate.ytm !== null && aggregate.ytm !== undefined) {
+            labels.push(item.kpi);
+            data.push(aggregate.ytm);
+        }
+    });
+
+    if (data.length === 0) {
+        piePanel.style.display = 'none';
+        if (window.myPieChartInstance) { try { window.myPieChartInstance.destroy(); } catch(e){}; window.myPieChartInstance = null; }
+        return;
+    }
+
+    const tileColors = [
+        '#004aad','#1e6091','#1a7431','#52489c',
+        '#ef476f','#ffd166','#06d6a0','#118ab2',
+        '#a020f0','#ff8c00'
+    ];
+
+    const backgroundColor = labels.map((label, i) => {
+        if (label.includes("Power Brand % Share")) return "#5D3A00";
+        if (label.includes("Other Brand % Share")) return "#8B5A2B";
+        return tileColors[(selectedTileIndex + i) % tileColors.length];
+    });
+
+    const ctx = document.getElementById('pieChart').getContext('2d');
+    if (window.myPieChartInstance) {
+        try { window.myPieChartInstance.destroy(); } catch (e) { console.warn("pie destroy failed", e); }
+        window.myPieChartInstance = null;
+    }
+
+    const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+
+    window.myPieChartInstance = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Brand Share',
+                data: data,
+                backgroundColor: backgroundColor,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                title: { display: true, text: `Brand Share | ${focusName}` }
+            }
+        }
+    });
+}
+
+        // =========================================================
+        // DATA LOGIC & HIERARCHY
+        // =========================================================
+
+        function getHQsInScope(scope) {
+             return HQs.filter(h =>
+                 (scope.state === 'All' || h.state === scope.state) &&
+                 (scope.zsm === 'All' || h.zsm === scope.zsm) &&
+                 (scope.rsm === 'All' || h.rsm === scope.rsm) &&
+                 (scope.asm === 'All' || h.asm === scope.asm) &&
+                 (scope.hq === 'All' || h.name === scope.hq)
+             ).map(h => h.name);
+        }
+
+        function getChildrenOfFocus() {
+            const { state, zsm, rsm, asm, hq } = currentOrg;
+            if (state === 'All') return States.map(s => ({ type: 'state', name: s.name }));
+            if (zsm === 'All') return ZSMs.filter(z => z.state === state).map(z => ({ type: 'zsm', name: z.name }));
+            if (rsm === 'All') return RSMs.filter(r => r.zsm === zsm).map(r => ({ type: 'rsm', name: r.name }));
+            if (asm === 'All') return ASMs.filter(a => a.rsm === rsm).map(a => ({ type: 'asm', name: a.name }));
+            if (hq === 'All') return HQs.filter(h => h.asm === asm).map(h => ({ type: 'hq', name: h.name }));
+            return [];
+        }
+
+        function isRollupAverageKPI(kpiName) {
+  const avgKPIs = ['Working Days', 'Dr Call', 'Ch Call'];
+  return avgKPIs.some(k => kpiName.includes(k));
+}
+
+function aggregateKPIOverHQs(group, item, hqList) {
+  const values = hqList
+    .map(hq => DemoData[hq]?.groups?.[group]?.[item.kpi]?.ytm)
+    .filter(v => v != null && !Number.isNaN(v));
+
+  if (values.length === 0) return { ytm: null };
+
+  const forceAvg = isRollupAverageKPI(item.kpi);
+  const isAvgLogic = item.logic === 'avg' || item.kpi.includes('%');
+
+  const shouldAverage = forceAvg || isAvgLogic;
+
+  const ytm = shouldAverage
+    ? values.reduce((a, b) => a + b, 0) / values.length
+    : values.reduce((a, b) => a + b, 0);
+
+  return { ytm };
+}
+
+        
+        function aggregateMonthlyKPIOverHQs(group, item, hqList) {
+            const monthSums = Array(12).fill(0);
+            const monthCounts = Array(12).fill(0); // For correct averaging
+            let validEntries = 0;
+            const isAvg = item.logic === 'avg' || item.kpi.includes('%');
+        
+            hqList.forEach(hq => {
+                const monthlyData = DemoData[hq]?.groups?.[group]?.[item.kpi]?.m;
+                if (monthlyData) {
+                    validEntries++;
+                    for (let i = 0; i < 12; i++) {
+                        if (monthlyData[i] != null && !Number.isNaN(monthlyData[i])) {
+                            monthSums[i] += monthlyData[i];
+                            monthCounts[i] += 1;
+                        }
+                    }
+                }
+            });
+
+            if (validEntries === 0) {
+                return Array(12).fill(null);
+            }
+
+            if (isAvg) {
+                // If it's an average/percentage KPI, divide the sum by the count of HQs that had data for that month.
+                return monthSums.map((sum, i) => monthCounts[i] > 0 ? sum / monthCounts[i] : null);
+            }
+            // For sum KPIs, return the sum.
+            return monthSums;
+        }
+
+        // =========================================================
+        // EVENT HANDLERS & STATE UPDATES
+        // =========================================================
+        
+        // ADDED: Full screen toggle logic
+        function toggleFullScreen() {
+            const btn = document.getElementById('fullscreen-btn');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+                btn.textContent = 'Exit Full Screen';
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    btn.textContent = 'Toggle Full Screen';
+                }
+            }
+        }
+
+        function updateOrg(level, value) {
+            currentOrg[level] = value;
+            
+            const levels = ['state', 'zsm', 'rsm', 'asm', 'hq'];
+            const currentIndex = levels.indexOf(level);
+            for (let i = currentIndex + 1; i < levels.length; i++) {
+                currentOrg[levels[i]] = 'All';
+            }
+
+            if (level === 'hq' && value !== 'All') {
+                const hqObj = HQs.find(h => h.name === value);
+                if (hqObj) {
+                    currentOrg.state = hqObj.state;
+                    currentOrg.zsm = hqObj.zsm;
+                    currentOrg.rsm = hqObj.rsm;
+                    currentOrg.asm = hqObj.asm;
+                }
+            }
+            
+            currentOrg.level = 'root';
+            for (const lvl of levels) {
+                if (currentOrg[lvl] !== 'All') {
+                    currentOrg.level = lvl;
+                } else {
+                    break;
+                }
+            }
+            renderAll();
+        }
+
+        function togglePin(group) {
+            const i = pinnedGroups.indexOf(group);
+            if (i >= 0) pinnedGroups.splice(i, 1); else pinnedGroups.push(group);
+            localStorage.setItem("pinnedGroups", JSON.stringify(pinnedGroups));
+            renderTiles();
+        }
+
+        function selectTile(idx) {
+            selectedTileIndex = idx;
+            renderAll();
+        }
+        
+        // =========================================================
+        // WELCOME MODAL LOGIC
+        // =========================================================
+        function showWelcomeModal() {
+            const modal = document.getElementById('welcome-modal');
+            modal.classList.add('visible');
+        }
+
+        function closeWelcomeModal() {
+            const modal = document.getElementById('welcome-modal');
+            modal.classList.remove('visible');
+            localStorage.setItem('welcomeModalShown', 'true');
+        }
+        
+        // =========================================================
+        // INSIGHTS MODAL LOGIC
+        // =========================================================
+   function openInsightsModal() {
+            const modal = document.getElementById('insights-modal');
+            const title = document.getElementById('insights-modal-title');
+            const body = document.getElementById('insights-modal-body');
+
+            const group = KPI_Groups[selectedTileIndex];
+            if (!group) {
+                alert("Please select a KPI group first.");
+                return;
+            }
+
+            const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+            const monthRange = `${monthKeys[selectedMonthFrom]} - ${monthKeys[selectedMonthTo]}`; // Get the selected month range
+
+            // Update the modal title with the group, focus, and month range
+            title.querySelector('span').textContent = `Key Insights for ${group.group} | ${focusName} (${monthRange})`;
+            
+            body.innerHTML = generateInsights(group);
+            modal.classList.add('visible');
+        }
+
+        function closeInsightsModal() {
+            document.getElementById('insights-modal').classList.remove('visible');
+            // Destroy all chart instances to prevent memory leaks
+            for (const key in window) {
+                if (key.startsWith('insightsChartInstance_')) {
+                    window[key].destroy();
+                    delete window[key];
+                }
+            }
+        }
+        
+        // ADDED/CORRECTED: Export functions
+        function exportToPNG() {
+            const modalContent = document.getElementById('insights-modal-content');
+            
+            // 1. Ensure all charts are fully rendered (safeguard)
+            for (const key in window) {
+                if (key.startsWith('insightsChartInstance_')) {
+                    window[key].render(); // Force render the Chart.js instance
+                }
+            }
+
+            // 2. Use html2canvas to convert the modal content to an image
+            html2canvas(modalContent, {
+                useCORS: true,
+                scale: 2,
+                logging: false,
+                allowTaint: true, // Allow images/charts from the same origin to be rendered
+                backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--modal-bg').trim()
+            }).then(canvas => {
+                // 3. Download the PNG
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = `insights_report_${Date.now()}.png`;
+                link.click();
+            }).catch(error => {
+                console.error("PNG Export Failed:", error);
+                alert("PNG export failed. The charts may not have loaded correctly or there's a security restriction.");
+            });
+        }
+        
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const modalContent = document.getElementById('insights-modal-content');
+
+            // 1. Ensure all charts are fully rendered (safeguard)
+            for (const key in window) {
+                if (key.startsWith('insightsChartInstance_')) {
+                    window[key].render(); // Force render the Chart.js instance
+                }
+            }
+            
+            // 2. Use jsPDF's html method
+            doc.html(modalContent, {
+                callback: function (doc) {
+                    doc.save(`insights_report_${Date.now()}.pdf`);
+                },
+                x: 10,
+                y: 10,
+                html2canvas: {
+                    scale: 0.5,
+                    logging: false,
+                    allowTaint: true,
+                    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--modal-bg').trim()
+                }
+            });
+        }
+function generateInsights(group) {
+    const children = getChildrenOfFocus();
+    const allHQs = getHQsInScope(currentOrg);
+    
+    if (allHQs.length === 0) {
+        return `<p><strong>No data available for the current filters.</strong> Please check your selections and try again.</p>`;
+    }
+
+    const focusName = currentOrg.level === 'root' ? 'National' : currentOrg[currentOrg.level];
+    
+    // --- Identify Key KPIs ---
+    const achKPI_item = group.items.find(item => item.kpi.toLowerCase().includes('net ach') || item.kpi.toLowerCase().includes('achievement') || item.kpi.toLowerCase().includes('sales'));
+    const targetKPI_item = group.items.find(item => item.kpi.toLowerCase().includes('target'));
+
+    let insights = `<p>This Section shows performance for**${group.group}** group, covering the period from **${monthKeys[selectedMonthFrom]}** to **${monthKeys[selectedMonthTo]}** at the **${focusName}** level. Let's see what the story is thus far!</p>`;
+
+    // =========================================================
+    // 1. Overall Performance Story (Achievement first, then Target)
+    // =========================================================
+    
+    let achPctValue = null;
+    let achData = null;
+    let targetData = null;
+    let achStatus = "Awaiting data...";
+
+    if (achKPI_item) {
+        achData = aggregateKPIOverHQs(group.group, achKPI_item, allHQs);
+
+        if (achData.ytm !== null) {
+            achStatus = `**Year-to-Month (YTM) Achievement** of <strong>${fmt(achData.ytm, achKPI_item.kpi)}</strong> in **${achKPI_item.kpi}**.`;
+
+            if (targetKPI_item) {
+                targetData = aggregateKPIOverHQs(group.group, targetKPI_item, allHQs);
+
+                if (targetData && targetData.ytm !== null) {
+                    achPctValue = getYTMPctAchFromHQs(group.group, targetKPI_item.kpi, achKPI_item.kpi, allHQs);
+                    const colorClass = getAchPctColorClass(achPctValue);
+                    
+                    achStatus += ` Achievement is against **${targetKPI_item.kpi}** of <strong>${fmt(targetData.ytm, targetKPI_item.kpi)}</strong>.`;
+                    
+                    if (achPctValue !== null) {
+                        achStatus += ` The result is **\% Achievement** of <strong class="${colorClass}">${fmt(achPctValue, '%')}</strong>. This is indicator of our overall momentum, highlighting the collective effort to achieve the Target as of now.`;
+                    }
+                } else {
+                     achStatus += ` However, the **Target KPI** could not be fully measured for a complete picture.`;
+                }
+            }
+        } else {
+             achStatus = `<p>The primary metric, **${achKPI_item.kpi}**, is currently not available, suggesting missing or incomplete data for this period.</p>`;
+        }
+    } else {
+         achStatus = `<p>The overall performance KPI could not be identified for this group. Please ensure a KPI like 'Net Ach' or 'Achievement' exists.</p>`;
+    }
+
+    insights += `<h4>Part-1: Achievement vs. Target</h4>`;
+    insights += `<p>${achStatus}</p>`;
+    
+    // =========================================================
+    // 2. Child Entity Performance Breakdown (All entities with Target context)
+    // =========================================================
+    group.items.forEach((item, index) => {
+        // Skip the Target KPI entirely in the detailed comparisons
+        if (item.kpi.toLowerCase().includes('target')) return; 
+
+        if (children.length > 0) {
+            
+            // Prepare data array for all children
+            const childData = children.map(child => {
+                const childScope = { ...currentOrg };
+                childScope[child.type] = child.name;
+                const childHQs = getHQsInScope(childScope);
+                
+                let childValue;
+                let targetValue = null; // Initialize target value
+                let achPct = null;       // Initialize % Ach
+
+                const isPctAchKPI = item.kpi.toLowerCase().includes('% ach');
+                
+                // Get Achievement Value
+                if (isPctAchKPI && targetKPI_item && achKPI_item) {
+                    // For the % Ach row, calculate the aggregate % Ach
+                    childValue = getYTMPctAchFromHQs(group.group, targetKPI_item.kpi, achKPI_item.kpi, childHQs);
+                } else {
+                    // For other KPIs, use standard aggregation
+                    childValue = aggregateKPIOverHQs(group.group, item, childHQs).ytm;
+                }
+                
+                // Get Target and % Ach for Net Ach/Sales KPI only (for context)
+                if (achKPI_item && item.kpi === achKPI_item.kpi && targetKPI_item) {
+                    targetValue = aggregateKPIOverHQs(group.group, targetKPI_item, childHQs).ytm;
+                    if (targetValue !== null && targetValue > 0) {
+                        achPct = (childValue / targetValue) * 100;
+                    }
+                }
+                
+                return { 
+                    name: child.name, 
+                    value: childValue, 
+                    type: child.type, 
+                    target: targetValue,
+                    achPct: achPct
+                };
+            }).filter(c => c.value !== null && !Number.isNaN(c.value)); 
+
+            if (childData.length > 0) {
+                const entityType = children[0].type;
+                
+                insights += `<h4>Deep Dive: ${item.kpi} Performance by ${entityType}</h4>`;
+                insights += `<p>Below is the detailed YTM performance for the **${item.kpi}** metric across all ${entityType} entities:</p>`;
+                
+                // --- Detailed Entity List ---
+                insights += `<ul>`;
+                childData.forEach(data => {
+                    const valueFormatted = fmt(data.value, item.kpi);
+                    let targetContext = '';
+                    
+                    // Only show Target and % Ach if the current KPI is the primary Achievement KPI
+                    if (achKPI_item && item.kpi === achKPI_item.kpi && data.target !== null) {
+                        const targetFormatted = fmt(data.target, targetKPI_item.kpi);
+                        const achPctFormatted = data.achPct !== null ? fmt(data.achPct, '%') : '--';
+                        const colorClass = getAchPctColorClass(data.achPct);
+                        
+                        targetContext = ` (Target: <strong>${targetFormatted}</strong>, \% Ach: <strong class="${colorClass}">${achPctFormatted}</strong>)`;
+                    }
+
+                    insights += `<li>**${data.name}**: Achieved <strong>${valueFormatted}</strong>${targetContext}.</li>`;
+                });
+                insights += `</ul>`;
+                // --- End Detailed Entity List ---
+
+                // Still render the chart, which will be sorted within renderInsightsChart
+                insights += `<div class="mini-chart-container"><canvas id="insights-chart-${index}"></canvas></div>`;
+            }
+        } else if (currentOrg.hq !== 'All') {
+            // Monthly trend for a single HQ
+            const monthlyValues = aggregateMonthlyKPIOverHQs(group.group, item, allHQs);
+            let highestMonth = null;
+            let highestValue = -Infinity;
+            let lowestMonth = null;
+            let lowestValue = Infinity;
+
+            for (let i = 0; i < monthlyValues.length; i++) {
+                const value = monthlyValues[i];
+                if (value !== null && !isNaN(value)) {
+                    if (value > highestValue) {
+                        highestValue = value;
+                        highestMonth = monthKeys[i];
+                    }
+                    if (value < lowestValue) {
+                        lowestValue = value;
+                        lowestMonth = monthKeys[i];
+                    }
+                }
+            }
+            
+            if (highestMonth && lowestMonth) {
+                insights += `<h4>Monthly Trend: ${item.kpi}</h4>`;
+                insights += `<p>For this single HQ, the monthly trend for **${item.kpi}** peaked in **${highestMonth}** with a high of <strong>${fmt(highestValue, item.kpi)}</strong>. Conversely, the metric hit its low point in **${lowestMonth}** at <strong>${fmt(lowestValue, item.kpi)}</strong>, indicating strong seasonality or a need to stabilize performance throughout the year.</p>`;
+                insights += `<div class="mini-chart-container"><canvas id="insights-chart-${index}"></canvas></div>`; // Still render a chart for monthly trend
+            }
+        }
+    });
+
+    // After the insights are generated and inserted, render the charts
+    setTimeout(() => {
+        group.items.forEach((item, index) => {
+            // Ensure we don't try to render a chart for the skipped KPI
+            if (item.kpi.toLowerCase().includes('target')) return; 
+            
+            const canvas = document.getElementById(`insights-chart-${index}`);
+            if (canvas) {
+                // We let renderInsightsChart handle the sorting for visual presentation
+                renderInsightsChart(canvas, group.group, item);
+            }
+        });
+    }, 0); // Use a small timeout to ensure the canvas elements exist
+
+    return insights;
+}
+// =========================================================
+// INSIGHTS CHART LOGIC - UPDATED FOR VIBRANT MULTI-COLOR
+// =========================================================
+function renderInsightsChart(canvas, groupName, kpiItem) {
+    const children = getChildrenOfFocus();
+    if (children.length === 0) return;
+
+    // Define a new list of vibrant, high-contrast colors
+    const chartColors = [
+        '#193098',     // Strong Dark Blue (Original Ink)
+        '#007bff',     // Bright Blue
+        '#28a745',     // Vivid Green
+        '#dc3545',     // Bright Red (for non-negative default)
+        '#ffc107',     // Bright Yellow/Gold
+        '#6f42c1',     // Deep Purple
+        '#17a2b8',     // Strong Cyan
+        '#fd7e14',     // Vivid Orange
+    ];
+
+    // 1. Get child entity data and sort (original logic)
+    const isPctAchChart = kpiItem.kpi.toLowerCase().includes('% ach');
+    // Using the current global KPI_Groups to find the required target/ach KPIs
+    const group = KPI_Groups[selectedTileIndex];
+    const achKPI_modal = group.items.find(i => i.kpi.toLowerCase().includes('net ach') || i.kpi.toLowerCase().includes('achievement'))?.kpi;
+    const targetKPI_modal = group.items.find(i => i.kpi.toLowerCase().includes('target'))?.kpi;
+
+    const childData = children.map(child => {
+        const childScope = { ...currentOrg };
+        childScope[child.type] = child.name;
+        const childHQs = getHQsInScope(childScope);
+        
+        let childValue;
+        
+        if (isPctAchChart && achKPI_modal && targetKPI_modal) {
+             // CRITICAL FIX: Calculate aggregate % Ach for the specific child scope
+             // The logic was already correct, just ensuring the right variable names are used.
+             childValue = getYTMPctAchFromHQs(group.group, targetKPI_modal, achKPI_modal, childHQs);
+        } else {
+             // Use standard YTM aggregation for all other KPIs
+             childValue = aggregateKPIOverHQs(group.group, kpiItem, childHQs).ytm;
+        }
+
+        return { name: child.name, value: childValue, type: child.type };
+    }).filter(c => c.value !== null && !Number.isNaN(c.value)).sort((a, b) => b.value - a.value);
+
+    if (childData.length === 0) return;
+
+    const labels = childData.map(c => c.name);
+    const data = childData.map(c => c.value);
+    
+    // 2. Assign colors by cycling through the chartColors array
+    const colors = data.map((value, index) => {
+        // Keep negative values in a prominent, dedicated red
+        if (value < 0) {
+            return '#c00'; // Pure Red (From your flag-red variable)
+        }
+        return chartColors[index % chartColors.length];
+    });
+    
+    const ctx = canvas.getContext('2d');
+    const chartId = `insightsChartInstance_${kpiItem.kpi.replace(/\s/g, '_')}`;
+    
+    // Destroy previous instance to prevent conflicts
+    if (window[chartId]) {
+        window[chartId].destroy();
+    }
+    
+    // The chart object creation remains the same, using the new 'colors' array
+    window[chartId] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: kpiItem.kpi,
+                data: data,
+                backgroundColor: colors, 
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                // Ensured to use the correct variable for the entity type title
+                title: { display: true, text: `Performance of ${children[0].type} for ${kpiItem.kpi}` }
+            },
+            scales: {
+                x: { beginAtZero: true },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+        // =========================================================
+        // CSV & DATA MANAGEMENT
+        // =========================================================
+        document.getElementById('validate-btn').onclick = () => {
+            const file = document.getElementById('csv-input').files[0];
+            if (!file) { alert('Choose a CSV first.'); return; }
+            Papa.parse(file, {
+                header: true, skipEmptyLines: true,
+                complete: (res) => {
+                    const fld = res.meta.fields || [];
+                    const must = ["STATE", "ZSM", "RSM", "ASM", "HQ", "GROUP", "KPI", "YTM", ...monthKeys];
+                    const missing = must.filter(m => !fld.includes(m));
+                    if (missing.length) {
+                        alert("Missing columns: " + missing.join(", "));
+                        return;
+                    }
+
+                    const newData = {};
+                    const org = { states: new Map(), zsms: new Map(), rsms: new Map(), asms: new Map(), hqs: new Map() };
+                    const kpiGroupsMap = new Map();
+                    const kpiOrderMap = new Map();
+
+                    res.data.forEach(row => {
+                        const { STATE, ZSM, RSM, ASM, HQ, GROUP, KPI, YTM } = row;
+                        const hq = String(HQ).trim();
+                        if (!hq || hq === '0') return;
+
+                        if (!org.states.has(STATE)) org.states.set(STATE, { name: STATE });
+                        if (!org.zsms.has(ZSM)) org.zsms.set(ZSM, { name: ZSM, state: STATE });
+                        if (!org.rsms.has(RSM)) org.rsms.set(RSM, { name: RSM, zsm: ZSM, state: STATE });
+                        if (!org.asms.has(ASM)) org.asms.set(ASM, { name: ASM, rsm: RSM, zsm: ZSM, state: STATE });
+                        if (!org.hqs.has(hq)) org.hqs.set(hq, { name: hq, asm: ASM, rsm: RSM, zsm: ZSM, state: STATE });
+
+                        if (!kpiGroupsMap.has(GROUP)) {
+                            kpiGroupsMap.set(GROUP, null);
+                            kpiOrderMap.set(GROUP, []);
+                        }
+                        if (!kpiOrderMap.get(GROUP).includes(KPI)) {
+                            kpiOrderMap.get(GROUP).push(KPI);
+                        }
+
+                        if (!newData[hq]) newData[hq] = { groups: {} };
+                        if (!newData[hq].groups[GROUP]) newData[hq].groups[GROUP] = {};
+                        
+                        const m = monthKeys.map(month => parseFloat(row[month]) || null);
+                        const ytmRaw = parseFloat(YTM);
+                        const ytm = Number.isFinite(ytmRaw) ? ytmRaw : null;
+                        newData[hq].groups[GROUP][KPI] = { m, ytm };
+                    });
+                    
+                    pendingParsedData = newData;
+                    pendingOrgStructure = {
+                        States: Array.from(org.states.values()).sort((a,b) => a.name.localeCompare(b.name)),
+                        ZSMs: Array.from(org.zsms.values()).sort((a,b) => a.name.localeCompare(b.name)),
+                        RSMs: Array.from(org.rsms.values()).sort((a,b) => a.name.localeCompare(b.name)),
+                        ASMs: Array.from(org.asms.values()).sort((a,b) => a.name.localeCompare(b.name)),
+                        HQs: Array.from(org.hqs.values()).sort((a,b) => a.name.localeCompare(b.name)),
+                    };
+                    pendingKPIGroups = Array.from(kpiGroupsMap.keys()).map(groupName => ({
+                        group: groupName,
+                        items: kpiOrderMap.get(groupName).map(kpiName => ({
+                            kpi: kpiName,
+                            logic: kpiName.toLowerCase().includes('%') ? 'avg' : 'sum'
+                        }))
+                    }));
+
+                    // ADDED: Store raw data for the new table
+                    pendingRawCSVData = res.data;
+
+                    document.getElementById('apply-btn').disabled = false;
+                    flash('CSV validated successfully.');
+                },
+                error: (err) => { console.error(err); alert('CSV Parse error.'); }
+            });
+        };
+        
+        document.getElementById('apply-btn').onclick = () => {
+            if (!pendingParsedData) { alert('Validate first.'); return; }
+            if (!confirm('Apply new CSV and replace current data?')) return;
+
+            lastCommittedBackup = { DemoData, States, ZSMs, RSMs, ASMs, HQs, KPI_Groups, RawCSVData }; // Added RawCSVData to backup
+            localStorage.setItem('DashboardDataBackup', JSON.stringify(lastCommittedBackup));
+
+            DemoData = pendingParsedData;
+            States = pendingOrgStructure.States;
+            ZSMs = pendingOrgStructure.ZSMs;
+            RSMs = pendingOrgStructure.RSMs;
+            ASMs = pendingOrgStructure.ASMs;
+            HQs = pendingOrgStructure.HQs;
+            KPI_Groups = pendingKPIGroups;
+            RawCSVData = pendingRawCSVData; // Set the new raw data
+
+            localStorage.setItem('CurrentDashboardData', JSON.stringify({
+                DemoData, States, ZSMs, RSMs, ASMs, HQs, KPI_Groups, RawCSVData
+            }));
+
+            pendingParsedData = null;
+            pendingRawCSVData = null; // Clear pending raw data
+            document.getElementById('apply-btn').disabled = true;
+            
+            currentOrg = { state: "All", zsm: "All", rsm: "All", asm: "All", hq: "All", level: "root" };
+            selectedTileIndex = 0;
+            renderAll();
+            renderRawDataTable(); // Render the raw data table on apply
+            flash('New CSV applied.');
+        };
+        
+        document.getElementById('undo-upload-btn').onclick = () => {
+             const backup = localStorage.getItem('DashboardDataBackup');
+             if (!backup) {
+                 flash("No backup data found to undo.");
+                 return;
+             }
+             if (!confirm('Are you sure you want to revert to the previous committed data?')) return;
+
+             const loaded = JSON.parse(backup);
+             DemoData = loaded.DemoData; States = loaded.States; ZSMs = loaded.ZSMs;
+             RSMs = loaded.RSMs; ASMs = loaded.ASMs; HQs = loaded.HQs; KPI_Groups = loaded.KPI_Groups;
+             RawCSVData = loaded.RawCSVData || []; // Load raw data from backup
+             
+             // Remove the backup so next undo goes back one more step (if implementing multi-level undo)
+             // For simple single-level undo, you might want to remove the backup here:
+             localStorage.removeItem('DashboardDataBackup'); 
+
+             localStorage.setItem('CurrentDashboardData', JSON.stringify({
+                 DemoData, States, ZSMs, RSMs, ASMs, HQs, KPI_Groups, RawCSVData
+             }));
+
+             currentOrg = { state: "All", zsm: "All", rsm: "All", asm: "All", hq: "All", level: "root" };
+             selectedTileIndex = 0;
+             renderAll();
+             renderRawDataTable(); // Re-render raw data table on undo
+             flash('Undone last data upload.');
+        };
+
+        // =========================================================
+        // NEW: Excel Export Logic
+        // =========================================================
+        function exportAllTablesToExcel() {
+            if (typeof XLSX === 'undefined') {
+                alert("Excel export library not loaded. Check network connection.");
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const tableIds = [
+                { id: 'kpi-rollup-table', title: 'KPI Rollup' },
+                { id: 'progressive-rollup-table', title: 'Progressive Table' },
+                { id: 'monthly-breakup-table', title: 'Monthly Breakup' },
+                { id: 'raw-data-table', title: 'Raw Uploaded Data' }
+            ];
+
+            let count = 0;
+            tableIds.forEach(item => {
+                const table = document.getElementById(item.id);
+                // Only export tables that exist AND are visible (or the raw data table if its panel is open)
+                const panel = table ? table.closest('.panel') : null;
+                const isVisible = panel && panel.style.display !== 'none';
+
+                if (table && isVisible) {
+                    // Convert HTML table element to workbook sheet
+                    const ws = XLSX.utils.table_to_sheet(table, { raw: true });
+                    XLSX.utils.book_append_sheet(wb, ws, item.title);
+                    count++;
+                }
+            });
+
+            if (count === 0) {
+                flash("No tables are currently visible to export.");
+                return;
+            }
+
+            // Write and download the Excel file
+            XLSX.writeFile(wb, `Unistar_Dashboard_Export_${Date.now()}.xlsx`);
+            flash(`Exported ${count} table(s) to Excel.`);
+        }
+        
+        // =========================================================
+        // INITIALIZATION
+        // =========================================================
+        
+        function renderAll() {
+            populateMonthSelector();
+            renderSelectBar();
+            renderBreadcrumb();
+            renderHqStrip();
+            renderTiles();
+            renderRollupTable();
+            renderOverallInsight();
+            renderMonthlyTable();
+            renderProgressiveTable();
+            renderChartJS();
+            renderPieChart();
+            // Note: renderRawDataTable() is only called on data load/undo/init so it doesn't re-render on every filter change.
+        }
+
+        function init() {
+            const savedData = localStorage.getItem('CurrentDashboardData');
+            if (savedData) {
+                const loaded = JSON.parse(savedData);
+                DemoData = loaded.DemoData; States = loaded.States; ZSMs = loaded.ZSMs;
+                RSMs = loaded.RSMs; ASMs = loaded.ASMs; HQs = loaded.HQs; KPI_Groups = loaded.KPI_Groups;
+                RawCSVData = loaded.RawCSVData || []; // Load raw data if present
+            }
+            renderAll();
+            renderRawDataTable(); // Render the raw table content if data exists (it'll be hidden by default)
+
+
+            // Check if welcome modal has been shown
+            if (localStorage.getItem('welcomeModalShown') !== 'true') {
+                 showWelcomeModal();
+            }
+
+            // Event Listeners
+            document.getElementById('fullscreen-btn').onclick = toggleFullScreen;
+            document.getElementById('export-excel-btn').onclick = exportAllTablesToExcel;
+
+            document.getElementById('upload-btn').onclick = () => document.getElementById('csv-input').click();
+            document.getElementById('csv-input').onchange = (e) => {
+                const f = e.target.files[0];
+                document.getElementById('file-name-display').textContent = f ? f.name : 'No file selected';
+                document.getElementById('apply-btn').disabled = true;
+            };
+            document.getElementById("apply-month-filter").addEventListener("click", () => {
+                const from = parseInt(document.getElementById("monthFrom").value);
+                const to = parseInt(document.getElementById("monthTo").value);
+                if (from > to) {
+                    flash("Invalid month range. Please adjust.");
+                    return;
+                }
+                selectedMonthFrom = from;
+                selectedMonthTo = to;
+                renderMonthlyTable();
+                renderProgressiveTable();
+                renderChartJS();
+                renderOverallInsight();
+            });
+            document.getElementById('download-csv').onclick = () => {
+                const headers = ["STATE", "ZSM", "RSM", "ASM", "HQ", "GROUP", "KPI", ...monthKeys, "YTM"];
+                const blob = new Blob([headers.join(",") + "\n"], { type: 'text/csv' });
+                const a = document.createElement('a'); a.download = "blank_template.csv"; a.href = URL.createObjectURL(blob); a.click();
+            };
+            document.getElementById("reset-dashboard").addEventListener("click", () => {
+                if (!confirm("This will clear all dashboard data. Proceed?")) return;
+                localStorage.clear();
+                flash("Dashboard reset. Reloading...");
+                setTimeout(() => location.reload(), 1000);
+            });
+            document.getElementById('chart-type-select').addEventListener('change', function () {
+                currentChartType = this.value;
+                renderChartJS();
+            });
+            document.getElementById('show-insights-btn').addEventListener('click', openInsightsModal);
+
+            // ADDED: Listener for the Raw Data Button
+            document.getElementById('show-raw-data-btn').addEventListener('click', () => {
+                const panel = document.getElementById('raw-data-panel');
+                const container = document.getElementById('raw-data-table-container');
+                const isVisible = panel.style.display !== 'none';
+                
+                panel.style.display = isVisible ? 'none' : 'block';
+                container.style.display = isVisible ? 'none' : 'block';
+                document.getElementById('show-raw-data-btn').textContent = isVisible ? 'Show Raw Data' : 'Hide Raw Data';
+            });
+
+
+            document.body.addEventListener('click', function(event) {
+                // --- Sorting logic for the new table ---
+                const header = event.target.closest('.sortable');
+                if (header && event.target.closest('#progressive-table-container')) {
+                    const newKey = header.dataset.sortKey;
+                    if (progressiveTableSort.key === newKey) {
+                        progressiveTableSort.direction = progressiveTableSort.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        progressiveTableSort.key = newKey;
+                        progressiveTableSort.direction = 'desc';
+                    }
+                    renderProgressiveTable(); 
+                }
+
+                // --- Existing toggle button logic ---
+                if (event.target.classList.contains('toggle-table-btn')) {
+                    const targetId = event.target.dataset.target;
+                    const container = document.getElementById(targetId);
+                    
+                    if (container) {
+                        const isVisible = container.style.display !== 'none';
+                        container.style.display = isVisible ? 'none' : 'block';
+                        event.target.textContent = isVisible ? 'Show Table' : 'Hide Table';
+                        
+                        // Special handling for raw data panel
+                        if(targetId === 'raw-data-table-container') {
+                            const panel = container.closest('.panel');
+                            if(panel) panel.style.display = container.style.display;
+                            document.getElementById('show-raw-data-btn').textContent = isVisible ? 'Show Raw Data' : 'Hide Raw Data';
+                        }
+                    }
+                }
+            });
+        }
+document.getElementById('switch-dashboard-btn').onclick = () => {
+  window.location.href = 'PD7.html'; // Replace with actual dashboard path
+};
+
+        init();
+
+         </script>
+        
+
+</body>
+</html>

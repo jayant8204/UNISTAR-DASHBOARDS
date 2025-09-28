@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<title>Unistar Biotech Ltd</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root { --primary:#0b79d0; --bg:#f2f5f8; --card:#263544; --muted:#d0d7de; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:var(--bg);color:#233;}
+  .topbar{background:var(--primary);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
+  .topbar h1{margin:0;font-size:18px}
+  .topbar a{color:#fff;background:rgba(255,255,255,0.08);padding:6px 10px;border-radius:6px;text-decoration:none;font-size:13px}
+  .dashboard{display:flex;min-height:calc(100vh - 52px)}
+  .sidebar{width:200px;background:#fff;padding:12px;border-right:1px solid var(--muted);display:flex;flex-direction:column;gap:8px}
+  .sidebar h2{margin:0;color:var(--primary);text-align:center;font-size:15px}
+  .sidebar input[type=file]{display:none}
+  .btn, .file-label, .link {display:block;width:100%;background:var(--primary);color:#fff;padding:8px;border-radius:6px;text-align:center;border:none;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn:disabled{background:#cfd6dc;color:#6b7176;cursor:not-allowed}
+  .main{flex:1;padding:16px;overflow:auto}
+  .filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px; position: sticky; top: 0; background: var(--bg); padding-top: 16px; padding-bottom: 16px; z-index: 20;}
+  .filter label{font-size:13px;font-weight:600;margin-bottom:6px;display:block}
+  .filter select{padding:7px;border-radius:6px;border:1px solid var(--muted);width:100%}
+  .crumbs{margin:12px 0; display:flex; flex-wrap:wrap; gap:8px;}
+  .crumb{display:inline-flex;align-items:center;background:#333;color:#fff;padding:6px 12px;border-radius:20px;font-weight:600;font-size:13px;cursor:pointer;}
+  .crumb .close{margin-left:8px;font-weight:bold;font-size:14px;line-height:1;}
+  .crumb:hover{background:#e74c3c;}
+  .apply-row{text-align:center;margin:16px 0}
+  .apply-btn{background:#007bff;color:#fff;padding:10px 18px;border-radius:8px;border:none;font-size:15px;cursor:pointer}
+  .card{background:var(--card);color:#fff;padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(8,12,18,0.18);margin-bottom:16px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .card-title{font-weight:800;font-size:15px}
+  .card-controls{display:flex;align-items:center;gap:8px}
+  .view-toggle{padding:6px 8px;border-radius:6px;border:none;background:#fff;color:#222;cursor:pointer}
+  .export-btn{background:#28a745;color:#fff;padding:6px 10px;border-radius:6px;border:none;cursor:pointer}
+  .export-btn:hover{background:#218838}
+  .table-wrap {
+    overflow-x: auto;
+    position: relative;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #fff;
+    color: #003366;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 8px;
+    border: 1px solid #ccc;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th {
+    background: #f0f0f0;
+    font-weight: 700;
+    color: #003366;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    cursor: pointer;
+    padding-right: 25px;
+  }
+  .sortable::after {
+    content: '↕';
+    font-size: 14px;
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+  }
+  .sort-asc::after {
+    content: '▲';
+  }
+  .sort-desc::after {
+    content: '▼';
+  }
+  th input[type="text"] {
+      width: calc(100% - 10px);
+      padding: 4px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 12px;
+      display: block;
+  }
+  tfoot tr {
+    background: #e8e8e8;
+    font-weight: bold;
+  }
+  .growth-positive {
+    background: #006400 !important;
+    color: #fff !important;
+  }
+  .growth-negative {
+    background: #b30000 !important;
+    color: #fff !important;
+  }
+  canvas{width:100%!important;height:360px!important}
+  .topbar-btn {
+    color: #fff; background: rgba(255,255,255,0.08); padding: 6px 10px;
+    border-radius: 6px; font-size: 13px; border: none; cursor: pointer;
+    font-family: inherit; font-weight: 600;
+  }
+  .yoy-row { cursor: pointer; }
+  .yoy-row:hover { background-color: #f0f0f0; }
+
+  @media(max-width:900px){.sidebar{display:none}.filters{grid-template-columns:1fr}}
+  .chart-card { background: #e0f2e9; }
+  .chart-card .card-title { color: #222; }
+  .chart-card canvas { background: #fff; border-radius: 6px; padding: 5px; }
+  #insightBox {
+    background: linear-gradient(135deg, #f9f9f9, #e0f7fa);
+    border-left: 6px solid #00796b;
+    padding: 16px 20px;
+    margin: 20px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #004d40;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+  }
+  /* Sticky headers and first column for all tables */
+  table th {
+    position: sticky;
+    top: 0;
+    background-color: #f0f0f0;
+    z-index: 10;
+  }
+  table th:first-child,
+  table td:first-child
+  table tr:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #f0f0f0;
+  }
+  table td:first-child {
+      background-color: #fff;
+  }
+
+  table th, table td {
+    padding: 10px;
+  }
+  table th {
+    background-color: #e6e6e6;
+  }
+  @media print {
+      body * { visibility: hidden; }
+      #print-target, #print-target * { visibility: visible; }
+      #print-target {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+  }
+  .total-comparison {
+      font-weight: bold;
+      background-color: #f5f5f5;
+  }
+  .print-controls { position: relative; }
+  .print-dropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    border-radius: 4px;
+    z-index: 10;
+    width: 200px;
+    top: 100%;
+    margin-top: 5px;
+  }
+  .print-dropdown a {
+    display: block;
+    padding: 8px 12px;
+    color: #333;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .print-dropdown a:hover {
+    background: #f0f0f0;
+  }
+
+  .rank-1 { background-color: gold; color: black; font-weight: bold; }
+  .rank-2 { background-color: silver; color: black; font-weight: bold; }
+  .rank-3 { background-color: #cd7f32; color: black; font-weight: bold; }
+
+  .bg-green-50 {
+    background-color: #f0fdf4 !important;
+  }
+  
+  .highlight-product {
+    background-color: #ffe57f; /* A light yellow for highlighting */
+    color: #333;
+    font-weight: bold;
+    animation: fade-in 0.5s ease-in-out;
+  }
+  .rank-up { color: green; font-weight: bold; }
+  .rank-down { color: red; font-weight: bold; }
+  .rank-same { color: #888; }
+  .new-addition { color: #007bff; font-weight: bold; }
+  .slipped-out { color: #dc3545; font-weight: bold; }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+#product-modal > div {
+  width: 95vw; /* Stretch across most of the viewport */
+  max-width: 1600px; /* Optional: cap for ultra-wide screens */
+}
+
+</style>
+</head>
+<body>
+
+<div id="product-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden z-50 flex items-center justify-center p-4">
+  <div class="bg-green-50 rounded-lg shadow-xl w-full md:w-3/4 lg:w-2/3 max-h-[95vh] overflow-y-auto transform transition-all p-6 relative">
+    <button onclick="closeProductModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-3xl font-bold">
+      &times;
+    </button>
+    <div class="flex flex-col gap-6">
+      <h2 id="modal-product-title" class="text-2xl font-extrabold text-gray-800 text-center"></h2>
+      
+      <div class="flex justify-center gap-4">
+        <button onclick="exportModalToPng()" class="bg-green-500 text-white px-4 py-2 rounded-lg shadow-md hover:bg-green-600">
+          ⬇️ Export as PNG
+        </button>
+        <button onclick="exportModalToPdf()" class="bg-red-500 text-white px-4 py-2 rounded-lg shadow-md hover:bg-red-600">
+          ⬇️ Export as PDF
+        </button>
+      </div>
+
+      <div id="modal-content-to-export" class="flex flex-col gap-6 p-4">
+        <div class="bg-white p-4 rounded-xl shadow-lg">
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">Product Insights</h3>
+          <p id="modal-insights" class="text-sm text-gray-600"></p>
+        </div>
+        <div id="modal-trends-insights-card" class="bg-white p-4 rounded-xl shadow-lg" style="display: none;">
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">Composition Trends Insight</h3>
+          <p id="modal-trends-insights" class="text-sm text-gray-600"></p>
+        </div>
+
+        <div class="w-full bg-white p-4 rounded-xl shadow-lg">
+          <canvas id="modalQtyChart"></canvas>
+        </div>
+        <div class="w-full bg-white p-4 rounded-xl shadow-lg">
+          <canvas id="modalValChart"></canvas>
+        </div>
+        <div class="w-full bg-white p-4 rounded-xl shadow-lg">
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">Month-wise Data</h3>
+          <div class="overflow-x-auto">
+            <table id="modal-data-table" class="min-w-full text-sm">
+              <thead>
+                <tr class="bg-gray-100">
+                  <th class="px-4 py-2 border">Month</th>
+                  </tr>
+              </thead>
+              <tbody>
+                </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="topbar">
+  <h1>Unistar Biotech Ltd-Product Analytics Dashboard</h1>
+  <div>
+    <div class="print-controls">
+        <button onclick="togglePrintDropdown()" class="topbar-btn">⎙ Print</button>
+        <div id="print-dropdown" class="print-dropdown">
+            <a href="#" onclick="printSection('main-table-card')">Filtered Data Table</a>
+            <a href="#" onclick="printSection('yoy-card')">YoY Comparison</a>
+            <a href="#" onclick="printSection('product-group-comparison-card')">Product Group Comparison</a>
+            <a href="#" onclick="printSection('qty-chart-section')">Quantity Chart</a>
+            <a href="#" onclick="printSection('val-chart-section')">Value Chart</a>
+            <a href="#" onclick="printSection('pie-chart-card')">Yearly Value Pie Chart</a>
+            <a href="#" onclick="printSection('top-value-card')">Top 10 Value</a>
+            <a href="#" onclick="printSection('top-qty-card')">Top 10 Quantity</a>
+            <a href="#" onclick="printSection('top-degrowth-card')">Top Degrowing Value</a>
+            <a href="#" onclick="printSection('top-degrowth-qty-card')">Top Degrowing Quantity</a>
+            <a href="#" onclick="printSection('trend-analysis-card')">Trend Analysis</a>
+            <a href="#" onclick="printSection('brand-pie-card')">Sales Distribution Pie</a>
+            <a href="#" onclick="printSection('month-summary-card')">Month-wise Summary</a>
+            <a href="#" onclick="printSection('compare10-card')">Top 10 by Year (Value)</a>
+            <a href="#" onclick="printSection('compare10-qty-card')">Top 10 by Year (Qty)</a>
+        </div>
+    </div>
+    <button id="fullscreen-btn" class="topbar-btn">⛶ Full Screen</button>
+    <a href="SD7.html">Analytics Dashboard</a>
+  </div>
+</div>
+
+<div class="dashboard">
+  <aside class="sidebar">
+    <h2>Controls</h2>
+    <input id="csv-file" type="file" accept=".csv" />
+    <label for="csv-file" class="file-label">1. Select CSV</label>
+    <button id="validate-btn" class="btn" disabled>2. Validate CSV</button>
+    <button id="apply-csv-btn" class="btn" disabled>3. Apply CSV</button>
+    <hr style="border:none;border-top:1px solid #eef3f6;margin:6px 0">
+    <input id="trends-file" type="file" accept=".csv" />
+    <label for="trends-file" class="file-label" id="trends-label" style="display: none;">Optional: Trends CSV</label>
+    <button id="apply-trends-btn" class="btn" style="display: none;" disabled>Apply Trends CSV</button>
+    
+    <hr style="border:none;border-top:1px solid #eef3f6;margin:6px 0">
+    <button id="toggle-main-table-btn" class="btn">Show Filtered Data</button>
+    <button id="reset-btn" class="btn">Reset Dashboard</button>
+    <button id="download-template-btn" class="btn">⬇️ Download Template</button>
+    <button id="download-trends-template-btn" class="btn">⬇️ Download Trends Template</button>
+  </aside>
+
+  <main class="main">
+    <div id="filters" class="filters"></div>
+    <div id="crumbs" class="crumbs"></div>
+    <section id="main-table-card" class="card" style="display: none;">
+      <div class="card-head">
+        <div id="main-table-title" class="card-title">Filtered Data</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('data-table','filtered_data', document.getElementById('main-table-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('data-table','filtered_data', document.getElementById('main-table-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="data-table-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="data-table" style="display: none;"><thead><tr>
+          <th>Year</th><th>Month</th><th>State</th><th>HQ</th><th>ASM</th><th>RSM</th><th>ZSM</th>
+          <th>Product Group</th><th>Product</th><th>Pack</th><th>Composition</th><th>Qty</th><th>Value</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="yoy-card" class="card">
+      <div class="card-head">
+        <div id="yoy-title" class="card-title">YoY Comparison</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('yoy-compare-table', 'yoy_comparison', document.getElementById('yoy-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('yoy-compare-table', 'yoy_comparison', document.getElementById('yoy-title').textContent)">⬇️ PDF</button>
+          <select class="view-toggle" data-target="yoy-compare-table"><option value="show">Show</option><option value="hide">Hide</option></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="yoy-compare-table-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="yoy-compare-table" style="display: none;"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="product-group-comparison-card" class="card">
+      <div class="card-head">
+        <div class="card-title">Product Group Comparison</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('product-group-comparison-table', 'product_group_comparison', 'Product Group Comparison')">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('product-group-comparison-table', 'product_group_comparison', 'Product Group Comparison')">⬇️ PDF</button>
+          <select class="view-toggle" data-target="product-group-comparison-table"><option value="show">Show</option><option value="hide">Hide</option></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="product-group-comparison-table-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="product-group-comparison-table" style="display: none;"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="insight-section" class="card">
+      <div class="card-head">
+        <div class="card-title">📢 Dashboard Insight</div>
+      </div>
+      <div id="insightBox" style="padding: 12px; font-size: 14px; color: #222;"></div>
+    </section>
+
+    <section id="qty-chart-section" class="card chart-card">
+      <div class="card-head">
+        <div id="qty-chart-title" class="card-title">Quantity Analysis</div>
+        <div class="card-controls">
+          <select class="view-toggle" data-target="qtyChart"><option value="show">Show</option><option value="hide">Hide</option></select>
+        </div>
+      </div>
+      <div id="qty-chart-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+        Please upload and apply a CSV file to see the charts.
+      </div>
+      <canvas id="qtyChart" style="display: none;"></canvas>
+    </section>
+
+    <section id="val-chart-section" class="card chart-card">
+      <div class="card-head">
+        <div id="val-chart-title" class="card-title">Value Analysis</div>
+        <div class="card-controls">
+          <select class="view-toggle" data-target="valChart"><option value="show">Show</option><option value="hide">Hide</option></select>
+        </div>
+      </div>
+      <div id="val-chart-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+        Please upload and apply a CSV file to see the charts.
+      </div>
+      <canvas id="valChart" style="display: none;"></canvas>
+    </section>
+    
+    <section id="pie-chart-card" class="card chart-card" style="display:none;">
+      <div class="card-head">
+        <div id="pie-chart-title" class="card-title">Value Distribution by Year</div>
+      </div>
+      <div id="pie-chart-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+        Please upload and apply a CSV file to see the charts.
+      </div>
+      <canvas id="pieChart" style="display: none;"></canvas>
+    </section>
+
+    <section id="top-value-card" class="card">
+      <div class="card-head">
+        <div id="top-value-title" class="card-title">Top 10 Products by Value</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('top-value-table','top10_by_value', document.getElementById('top-value-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('top-value-table','top10_by_value', document.getElementById('top-value-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="top-value-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="top-value-table" style="display: none;"><thead><tr><th>Product</th><th>Total Value</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="top-qty-card" class="card">
+      <div class="card-head">
+        <div id="top-qty-title" class="card-title">Top 10 Products by Quantity</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('top-qty-table','top10_by_qty', document.getElementById('top-qty-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('top-qty-table','top10_by_qty', document.getElementById('top-qty-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="top-qty-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="top-qty-table" style="display: none;"><thead><tr><th>Product</th><th>Total Qty</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+    
+    <section id="top-degrowth-card" class="card">
+      <div class="card-head">
+        <div id="top-degrowth-title" class="card-title">Top 10 Degrowing Products by Value</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('top-degrowth-table','top10_degrowth', document.getElementById('top-degrowth-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('top-degrowth-table','top10_degrowth', document.getElementById('top-degrowth-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="top-degrowth-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8-px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="top-degrowth-table" style="display: none;">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Value Current Year</th>
+              <th>Value Previous Year</th>
+              <th>% Growth</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    
+    <section id="top-degrowth-qty-card" class="card">
+      <div class="card-head">
+        <div id="top-degrowth-qty-title" class="card-title">Top 10 Degrowing Products by Quantity</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('top-degrowth-qty-table','top10_degrowth_qty', document.getElementById('top-degrowth-qty-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('top-degrowth-qty-table','top10_degrowth_qty', document.getElementById('top-degrowth-qty-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="top-degrowth-qty-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8-px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="top-degrowth-qty-table" style="display: none;">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Qty Current Year</th>
+              <th>Qty Previous Year</th>
+              <th>% Growth</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="compare10-card" class="card">
+      <div class="card-head">
+        <div id="compare10-title" class="card-title">Top 10 Products by Year (Value)</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('compare10-table','top10_by_year_value', document.getElementById('compare10-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('compare10-table','top10_by_year_value', document.getElementById('compare10-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="compare10-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="compare10-table" style="display: none;"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="compare10-qty-card" class="card">
+      <div class="card-head">
+        <div id="compare10-qty-title" class="card-title">Top 10 Products by Year (Quantity)</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('compare10-qty-table','top10_by_year_qty', document.getElementById('compare10-qty-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('compare10-qty-table','top10_by_year_qty', document.getElementById('compare10-qty-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="compare10-qty-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="compare10-qty-table" style="display: none;"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="trend-analysis-card" class="card">
+        <div class="card-head">
+            <div id="trend-analysis-title" class="card-title">Trend Analysis</div>
+            <div class="card-controls">
+                <button class="export-btn" onclick="exportTableToExcelWithTitle('trend-analysis-table','trend_analysis', document.getElementById('trend-analysis-title').textContent)">⬇️ Export</button>
+                <button class="export-btn" onclick="exportTableToPdf('trend-analysis-table','trend_analysis', document.getElementById('trend-analysis-title').textContent)">⬇️ PDF</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+          <div id="trend-analysis-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+            Please upload and apply a CSV file to see the table.
+          </div>
+          <table id="trend-analysis-table" style="display: none;">
+              <thead>
+                  <tr>
+                      <th>Month</th>
+                      <th>Total Value</th>
+                      <th>% M-o-M Growth</th>
+                      <th>3-Month MA (Value)</th>
+                      <th>Total Qty</th>
+                      <th>% M-o-M Growth (Qty)</th>
+                      <th>3-Month MA (Qty)</th>
+                  </tr>
+              </thead>
+              <tbody></tbody>
+          </table>
+        </div>
+    </section>
+
+    <section id="brand-pie-card" class="card chart-card">
+      <div class="card-head">
+        <div id="brand-pie-title" class="card-title">Sales Distribution by Brand Group</div>
+      </div>
+      <div id="brand-pie-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+        Please upload and apply a CSV file to see the chart.
+      </div>
+      <canvas id="brandPieChart" style="display: none;"></canvas>
+    </section>
+
+    <section id="month-summary-card" class="card">
+      <div class="card-head">
+        <div id="month-summary-title" class="card-title">Month-wise Grand Total Sales</div>
+        <div class="card-controls">
+          <button class="export-btn" onclick="exportTableToExcelWithTitle('month-summary-table','month_summary', document.getElementById('month-summary-title').textContent)">⬇️ Export</button>
+          <button class="export-btn" onclick="exportTableToPdf('month-summary-table','month_summary', document.getElementById('month-summary-title').textContent)">⬇️ PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="month-summary-message" style="text-align: center; color: #666; margin-top: 20px; font-weight: bold; padding: 20px; border: 1px dashed #ccc; border-radius: 8px;">
+          Please upload and apply a CSV file to see the table.
+        </div>
+        <table id="month-summary-table" style="display: none;"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* State */
+let fullData = [];
+let trendsData = null; // New state variable for trends data
+let validatedData = null;
+let currentFiltered = [];
+let qtyChart = null;
+let valChart = null;
+let pieChart = null;
+let brandPieChart = null;
+let modalQtyChart = null;
+let modalValChart = null;
+const monthsOrder = ["April","May","June","July","August","September","October","November","December","January","February","March"];
+let currentSortColumn = null;
+let currentSortDirection = 'asc';
+
+/* DOM refs */
+const fileInput = document.getElementById('csv-file');
+const trendsFileInput = document.getElementById('trends-file');
+const validateBtn = document.getElementById('validate-btn');
+const applyCsvBtn = document.getElementById('apply-csv-btn');
+const applyTrendsBtn = document.getElementById('apply-trends-btn');
+const filtersEl = document.getElementById('filters');
+const crumbsEl = document.getElementById('crumbs');
+const yoyTable = document.getElementById('yoy-compare-table');
+const topTenCards = document.querySelectorAll('#top-value-card, #top-qty-card, #top-degrowth-card, #top-degrowth-qty-card, #month-summary-card, #trend-analysis-card, #brand-pie-card, #product-group-comparison-card, #compare10-card, #compare10-qty-card');
+const dynamicFilterFields = ['state', 'hq', 'asm', 'rsm', 'zsm', 'productgroup', 'product', 'pack', 'composition'];
+
+/* Wiring */
+fileInput.addEventListener('change', ()=> validateBtn.disabled = !fileInput.files.length);
+validateBtn.addEventListener('click', handleValidate);
+applyCsvBtn.addEventListener('click', applyCSV);
+trendsFileInput.addEventListener('change', () => applyTrendsBtn.disabled = !trendsFileInput.files.length);
+applyTrendsBtn.addEventListener('click', handleTrendsUpload);
+document.getElementById('download-trends-template-btn').addEventListener('click', downloadTrendsTemplate);
+
+filtersEl.addEventListener('change', (e) => {
+    if (e.target.tagName === 'SELECT') {
+        const changedFilterId = e.target.id.replace('filter-', '');
+        updateDependentFilters(changedFilterId);
+    }
+    runFilterAndRender();
+});
+document.addEventListener('change', onGlobalChange);
+crumbsEl.addEventListener('click', handleCrumbClick);
+document.getElementById('download-template-btn').addEventListener('click', downloadTemplate);
+document.getElementById('reset-btn').addEventListener('click', ()=> { if(confirm('Reset and clear saved data?')) { localStorage.removeItem('salesData'); localStorage.removeItem('trendsData'); location.reload(); } });
+document.getElementById('fullscreen-btn').addEventListener('click', toggleFullScreen);
+document.getElementById('toggle-main-table-btn').addEventListener('click', toggleMainTable);
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  const s = localStorage.getItem('salesData');
+  if (s) {
+    try { fullData = JSON.parse(s); initialize(fullData); }
+    catch(e){ localStorage.removeItem('salesData'); populateFilters([]); }
+  } else {
+    // Show placeholders if no data is loaded
+    document.querySelectorAll('[id$="-message"]').forEach(el => el.style.display = 'block');
+    document.querySelectorAll('table, canvas').forEach(el => el.style.display = 'none');
+    document.getElementById('main-table-card').style.display = 'none';
+  }
+  const t = localStorage.getItem('trendsData');
+  if (t) {
+    try { trendsData = JSON.parse(t); document.getElementById('trends-label').style.display = 'block'; }
+    catch(e) { localStorage.removeItem('trendsData'); }
+  }
+});
+
+yoyTable.addEventListener('click', (e) => {
+    const row = e.target.closest('tr');
+    if (row && row.classList.contains('yoy-row')) {
+        const productName = row.dataset.product;
+        if (productName) {
+            openProductModal(productName);
+        }
+    }
+});
+
+function togglePrintDropdown() {
+    const dropdown = document.getElementById('print-dropdown');
+    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+}
+
+function printSection(sectionId) {
+    const section = document.getElementById(sectionId);
+    if (!section) {
+        alert('Element not found');
+        return;
+    }
+    const currentBody = document.body.innerHTML;
+    const printContent = section.outerHTML;
+    document.body.innerHTML = `<div id="print-target">${printContent}</div>`;
+    window.print();
+    document.body.innerHTML = currentBody;
+    location.reload(); // Reload to restore all event listeners and state
+}
+
+function toggleMainTable() {
+    const mainTableCard = document.getElementById('main-table-card');
+    const button = document.getElementById('toggle-main-table-btn');
+    if (mainTableCard.style.display === 'none') {
+        mainTableCard.style.display = 'block';
+        button.textContent = 'Hide Filtered Data';
+    } else {
+        mainTableCard.style.display = 'none';
+        button.textContent = 'Show Filtered Data';
+    }
+}
+
+function toggleFullScreen() {
+  const btn = document.getElementById('fullscreen-btn');
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+    });
+    btn.textContent = '⛶ Exit Full Screen';
+  } else {
+    document.exitFullscreen();
+    btn.textContent = '⛶ Full Screen';
+  }
+}
+
+/* helpers */
+function downloadTemplate(){
+  const headers=["year","month","state","hq","asm","rsm","zsm","productGroup","product","pack","composition","qty","value"];
+  const dummy=["2025","January","Maharashtra","HQ1","ASM1","RSM1","ZSM1","Antibiotics","Amoxicillin","10x10","Amox 500mg","100","2500"];
+  const csv = headers.join(",") + "\n" + dummy.join(",") + "\n";
+  const b = new Blob([csv], { type:'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download='sales_template.csv'; a.click();
+}
+
+function downloadTrendsTemplate(){
+  const headers=["product","composition","google_trends"];
+  const dummy=["Amoxicillin","Amox 500mg","75"];
+  const csv = headers.join(",") + "\n" + dummy.join(",") + "\n";
+  const b = new Blob([csv], { type:'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download='trends_template.csv'; a.click();
+}
+
+/* Validate main CSV using PapaParse */
+function handleValidate(){
+  const f = fileInput.files[0]; if(!f) return;
+  Papa.parse(f, {
+    header:true, skipEmptyLines:true, worker:false,
+    transformHeader: h => h.trim().toLowerCase(),
+    complete: (res) => {
+      const required = ['year','month','qty','value', 'productgroup'];
+      const fields = (res.meta && res.meta.fields) ? res.meta.fields : [];
+      if (required.every(h => fields.includes(h))) {
+        validatedData = res.data.map(r => ({
+          ...r,
+          year: (r.year !== undefined && r.year !== null && r.year !== '') ? (isNaN(Number(r.year)) ? r.year : Number(r.year)) : null,
+          qty: parseFloat(r.qty) || 0,
+          value: parseFloat(r.value) || 0
+        }));
+        alert('CSV validated ✅'); applyCsvBtn.disabled = false;
+        // Show trends input if main data is validated
+        document.getElementById('trends-label').style.display = 'block';
+        document.getElementById('apply-trends-btn').style.display = 'block';
+      } else {
+        alert('Invalid CSV. Required headers: ' + required.join(', ')); applyCsvBtn.disabled = true;
+      }
+    },
+    error: (err)=> { alert('Parse error: ' + (err.message||err)); }
+  });
+}
+
+function handleTrendsUpload(){
+  const f = trendsFileInput.files[0];
+  if (!f) return;
+  Papa.parse(f, {
+    header: true, skipEmptyLines: true, worker: false,
+    transformHeader: h => h.trim().toLowerCase(),
+    complete: (res) => {
+      const required = ['product', 'composition', 'google_trends'];
+      const fields = (res.meta && res.meta.fields) ? res.meta.fields : [];
+      if (required.every(h => fields.includes(h))) {
+        trendsData = res.data;
+        localStorage.setItem('trendsData', JSON.stringify(trendsData));
+        alert('Trends data uploaded and applied! ✅');
+      } else {
+        alert('Invalid Trends CSV. Required headers: ' + required.join(', '));
+      }
+    },
+    error: (err) => { alert('Parse error: ' + (err.message || err)); }
+  });
+}
+
+
+function applyCSV(){
+  if(!validatedData) return;
+  fullData = validatedData;
+  localStorage.setItem('salesData', JSON.stringify(fullData));
+  initialize(fullData);
+  alert('CSV applied & saved locally ✅');
+}
+
+/* Initialize filters and render */
+function initialize(data){
+  populateFilters(data);
+  runFilterAndRender();
+}
+
+/* Dynamic Filter Logic */
+function updateDependentFilters(changedFilter) {
+  const currentSelections = {};
+  dynamicFilterFields.forEach(field => {
+    const el = document.getElementById('filter-' + field);
+    if (el && el.value) {
+      currentSelections[field] = el.value;
+    }
+  });
+
+  let filteredData = fullData;
+
+  const changedIndex = dynamicFilterFields.indexOf(changedFilter);
+  const dependentFields = dynamicFilterFields.slice(changedIndex + 1);
+
+  for (let i = 0; i < dynamicFilterFields.length; i++) {
+    const field = dynamicFilterFields[i];
+    const el = document.getElementById('filter-' + field);
+    if (!el) continue;
+
+    if (currentSelections[field]) {
+      // Filter data based on current selection for subsequent dropdowns
+      filteredData = filteredData.filter(d => d[field] === currentSelections[field]);
+    }
+    
+    if (i > changedIndex) {
+      // For dependent fields, clear and repopulate
+      let options = Array.from(new Set(filteredData.map(d => d[field]).filter(v => v))).sort();
+      el.innerHTML = '<option value="">All</option>';
+      options.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o;
+        opt.textContent = o;
+        el.appendChild(opt);
+      });
+      el.value = '';
+    }
+  }
+}
+
+function populateFilters(data){
+  filtersEl.innerHTML = '';
+  const cols = ['year','from-month','to-month','state','hq','asm','rsm','zsm','productgroup','product','pack','composition'];
+  
+  cols.forEach(col => {
+    const wrap = document.createElement('div'); wrap.className='filter';
+    let labelText = prettify(col);
+    if (col === 'from-month') labelText = 'From Month';
+    if (col === 'to-month') labelText = 'To Month';
+    if (col === 'productgroup') labelText = 'Product Group';
+    
+    const label = document.createElement('label'); label.textContent = labelText;
+    const sel = document.createElement('select'); sel.id = 'filter-'+col;
+
+    if (col === 'year') {
+      sel.multiple = true; sel.size = 3;
+    } else if (col === 'from-month' || col === 'to-month') {
+      monthsOrder.forEach(m => { const opt = document.createElement('option'); opt.value = m; opt.textContent = m; sel.appendChild(opt); });
+      if (col === 'to-month') sel.selectedIndex = monthsOrder.length - 1;
+    } else {
+      const optAll = document.createElement('option'); optAll.value = ''; optAll.textContent = 'All'; sel.appendChild(optAll);
+    }
+    
+    if (col !== 'from-month' && col !== 'to-month') {
+        let options = [];
+        if (data && data.length) {
+          const colName = col.includes('-') ? col.split('-')[1] : col;
+          options = Array.from(new Set(data.map(r => r[colName]).filter(v => v !== undefined && v !== null && String(v).trim() !== ''))).sort((a,b)=>{
+            if(col==='year') return (Number(a)||0)-(Number(b)||0);
+            return String(a).localeCompare(String(b));
+          });
+        }
+        options.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; sel.appendChild(opt); });
+    }
+    
+    wrap.appendChild(label); wrap.appendChild(sel);
+    filtersEl.appendChild(wrap);
+  });
+}
+
+/* Format label */
+function prettify(s){ return s.charAt(0).toUpperCase() + s.slice(1).replace(/([A-Z])/g,' $1'); }
+
+/* Handle global change - view toggles & do nothing else */
+function onGlobalChange(e){
+  if (e.target && e.target.classList && e.target.classList.contains('view-toggle')) {
+    handleViewToggleSelection(e.target);
+    return;
+  }
+}
+
+/* Handle clicking a crumb to remove a filter */
+function handleCrumbClick(e){
+    const crumb = e.target.closest('.crumb');
+    if (!crumb) return;
+    const key = crumb.dataset.key;
+    const selectEl = document.getElementById('filter-' + key);
+    if (!selectEl) return;
+
+    if (selectEl.multiple) {
+        Array.from(selectEl.options).forEach(opt => opt.selected = false);
+    } else {
+        selectEl.selectedIndex = 0;
+    }
+    runFilterAndRender();
+}
+
+
+/* View toggle selection handling */
+function handleViewToggleSelection(sel){
+  const target = sel.dataset.target;
+  const el = document.getElementById(target);
+  if (!el) return;
+  const parentCard = el.closest('.card');
+  if (!parentCard) return;
+
+  if (sel.value === 'hide') {
+    parentCard.style.display = 'none';
+  } else {
+    parentCard.style.display = 'block';
+    if (el.tagName.toLowerCase() === 'canvas') {
+      if (target === 'qtyChart') {
+        const productFilterValue = document.getElementById('filter-product').value;
+        if (!productFilterValue) {
+          drawQtyByProductChart(currentFiltered || []);
+        } else {
+          drawQtyChart(currentFiltered || []);
+        }
+      }
+      if (target === 'valChart') drawValChart(currentFiltered || []);
+    }
+  }
+}
+
+/* Filter logic */
+function filterData(){
+  const sel = {};
+  document.querySelectorAll('#filters select').forEach(s => {
+    const key = s.id.replace('filter-','');
+    if (s.multiple) {
+      const vals = Array.from(s.selectedOptions).map(o => o.value).filter(v => v);
+      sel[key] = vals;
+    } else {
+      if (s.value) sel[key] = s.value;
+    }
+  });
+
+  const fromMonth = document.getElementById('filter-from-month').value;
+  const toMonth = document.getElementById('filter-to-month').value;
+  const fromMonthIndex = monthsOrder.indexOf(fromMonth);
+  const toMonthIndex = monthsOrder.indexOf(toMonth);
+
+  const filtered = fullData.filter(row => {
+    const rowMonthIndex = monthsOrder.indexOf(row.month);
+    if (rowMonthIndex < fromMonthIndex || rowMonthIndex > toMonthIndex) {
+        return false;
+    }
+
+    for (const k in sel) {
+      if (k === 'from-month' || k === 'to-month') continue;
+
+      const filterVal = sel[k];
+      const val = row[k];
+      if (Array.isArray(filterVal)) {
+        if (filterVal.length && !filterVal.includes(String(val))) return false;
+      } else {
+        if (filterVal && String(val) !== String(filterVal)) return false;
+      }
+    }
+    return true;
+  });
+  return { filtered, sel };
+}
+
+/* Update crumbs and titles */
+function updateCrumbsAndTitles(sel){
+  crumbsEl.innerHTML = '';
+  const titleParts = [];
+  
+  const fromMonth = document.getElementById('filter-from-month').value;
+  const toMonth = document.getElementById('filter-to-month').value;
+
+  if (fromMonth && toMonth) {
+    titleParts.push(`From-month: ${fromMonth}`);
+    titleParts.push(`To-month: ${toMonth}`);
+  }
+  
+  ['year', 'state', 'hq', 'asm', 'rsm', 'zsm', 'productgroup', 'product', 'pack', 'composition'].forEach(key => {
+      const value = sel[key];
+      if (value) {
+          const valueText = Array.isArray(value) ? value.join(' | ') : (value === '' ? 'All' : value);
+          let labelText = prettify(key);
+          if (key === 'productgroup') labelText = 'Product Group';
+          
+          titleParts.push(`${labelText}: ${valueText}`);
+
+          const d = document.createElement('div');
+          d.className = 'crumb';
+          d.dataset.key = key;
+          d.innerHTML = `<span>${labelText}: ${valueText}</span><span class="close"> &times;</span>`;
+          crumbsEl.appendChild(d);
+      }
+  });
+
+  const titleString = titleParts.length > 0 ? titleParts.join(' | ') : 'All India';
+
+  document.getElementById('main-table-title').textContent = `Filtered Data for ${titleString}`;
+  document.getElementById('yoy-title').textContent = `YoY Comparison for ${titleString}`;
+  document.getElementById('qty-chart-title').textContent = `Quantity Analysis for ${titleString}`;
+  document.getElementById('val-chart-title').textContent = `Value Analysis for ${titleString}`;
+  document.getElementById('pie-chart-title').textContent = `Value Distribution for ${titleString}`;
+  document.getElementById('top-value-title').textContent = `Top 10 Products by Value for ${titleString}`;
+  document.getElementById('top-qty-title').textContent = `Top 10 Products by Quantity for ${titleString}`;
+  document.getElementById('top-degrowth-title').textContent = `Top 10 Degrowing Products by Value for ${titleString}`;
+  document.getElementById('top-degrowth-qty-title').textContent = `Top 10 Degrowing Products by Quantity for ${titleString}`;
+  document.getElementById('month-summary-title').textContent = `Month-wise Grand Total Sales for ${titleString}`;
+  document.getElementById('trend-analysis-title').textContent = `Trend Analysis for ${titleString}`;
+  document.getElementById('compare10-title').textContent = `Top 10 Products by Year (Value) for ${titleString}`;
+  document.getElementById('compare10-qty-title').textContent = `Top 10 Products by Year (Quantity) for ${titleString}`;
+}
+
+/* Run filter and render */
+function runFilterAndRender(){
+  const { filtered, sel } = filterData();
+  currentFiltered = filtered;
+  
+  // Show/hide tables and charts based on data presence
+  const hasData = filtered.length > 0;
+  
+  // Show/hide no-data messages and corresponding elements
+  const dataSections = [
+    { id: 'main-table-card', tableId: 'data-table', messageId: 'data-table-message' },
+    { id: 'yoy-card', tableId: 'yoy-compare-table', messageId: 'yoy-compare-table-message' },
+    { id: 'product-group-comparison-card', tableId: 'product-group-comparison-table', messageId: 'product-group-comparison-table-message' },
+    { id: 'qty-chart-section', canvasId: 'qtyChart', messageId: 'qty-chart-message' },
+    { id: 'val-chart-section', canvasId: 'valChart', messageId: 'val-chart-message' },
+    { id: 'pie-chart-card', canvasId: 'pieChart', messageId: 'pie-chart-message' },
+    { id: 'top-value-card', tableId: 'top-value-table', messageId: 'top-value-message' },
+    { id: 'top-qty-card', tableId: 'top-qty-table', messageId: 'top-qty-message' },
+    { id: 'top-degrowth-card', tableId: 'top-degrowth-table', messageId: 'top-degrowth-message' },
+    { id: 'top-degrowth-qty-card', tableId: 'top-degrowth-qty-table', messageId: 'top-degrowth-qty-message' },
+    { id: 'trend-analysis-card', tableId: 'trend-analysis-table', messageId: 'trend-analysis-message' },
+    { id: 'brand-pie-card', canvasId: 'brandPieChart', messageId: 'brand-pie-message' },
+    { id: 'month-summary-card', tableId: 'month-summary-table', messageId: 'month-summary-message' },
+    { id: 'compare10-card', tableId: 'compare10-table', messageId: 'compare10-message' },
+    { id: 'compare10-qty-card', tableId: 'compare10-qty-table', messageId: 'compare10-qty-message' }
+  ];
+
+  dataSections.forEach(section => {
+    const card = document.getElementById(section.id);
+    const message = document.getElementById(section.messageId);
+    if (!card || !message) return;
+
+    if (hasData) {
+      // The main table is hidden by default. The button controls its visibility.
+      if (section.id === 'main-table-card') {
+          return;
+      }
+      card.style.display = 'block';
+      message.style.display = 'none';
+      if (section.tableId) {
+        document.getElementById(section.tableId).style.display = '';
+      }
+      if (section.canvasId) {
+        document.getElementById(section.canvasId).style.display = '';
+      }
+    } else {
+      card.style.display = 'block';
+      message.style.display = 'block';
+      if (section.tableId) {
+        document.getElementById(section.tableId).style.display = 'none';
+      }
+      if (section.canvasId) {
+        document.getElementById(section.canvasId).style.display = 'none';
+      }
+    }
+  });
+
+  if (!hasData) {
+      updateCrumbsAndTitles(sel);
+      return;
+  }
+  
+  const productFilter = document.getElementById('filter-product');
+  const isSingleProductSelected = productFilter.value !== '';
+  
+  if (isSingleProductSelected) {
+      topTenCards.forEach(card => card.style.display = 'none');
+      document.getElementById('brand-pie-card').style.display = 'none'; // Also hide brand pie chart
+  } else {
+      topTenCards.forEach(card => card.style.display = 'block');
+      document.getElementById('brand-pie-card').style.display = 'block';
+  }
+
+  renderMonthSummary(filtered, sel);
+  renderMainTable(filtered);
+  renderYoYTable(filtered);
+  renderTopTables(filtered, sel);
+  drawBrandPieChart(filtered);
+  renderTrendAnalysisTable(filtered, sel);
+  renderProductGroupComparison(filtered, sel);
+  renderCompare10Table(filtered, sel);
+ 
+  updateCrumbsAndTitles(sel);
+  generateDashboardInsight();
+
+  const selectedYears = sel.year || [];
+  if (selectedYears.length > 1) {
+    document.getElementById('qty-chart-section').style.display = 'none';
+    document.getElementById('val-chart-section').style.display = 'none';
+    document.getElementById('pie-chart-card').style.display = 'block';
+    drawValuePieChart(filtered, selectedYears);
+  } else {
+    document.getElementById('qty-chart-section').style.display = 'block';
+    document.getElementById('val-chart-section').style.display = 'block';
+    document.getElementById('pie-chart-card').style.display = 'none';
+    
+    const valSel = document.querySelector('.view-toggle[data-target="valChart"]');
+    if (!valSel || valSel.value === 'show') drawValChart(filtered);
+    
+    const qtySel = document.querySelector('.view-toggle[data-target="qtyChart"]');
+    if (!qtySel || qtySel.value === 'show') {
+      const productFilterValue = document.getElementById('filter-product').value;
+      if (!productFilterValue) {
+        drawQtyByProductChart(filtered);
+      } else {
+        drawQtyChart(filtered);
+      }
+    }
+  }
+  
+  enforceToggles();
+}
+
+/* Render main table */
+function renderMainTable(data){
+  const table = document.getElementById('data-table');
+  const tbody = table.querySelector('tbody');
+  let tfoot = table.querySelector('tfoot');
+  if (!tfoot) {
+      tfoot = document.createElement('tfoot');
+      table.appendChild(tfoot);
+  }
+  tbody.innerHTML = '';
+  tfoot.innerHTML = '';
+  
+  let totalQty = 0;
+  let totalValue = 0;
+
+  data.forEach(r => {
+    const qty = r.qty ?? 0;
+    const value = r.value ?? 0;
+    totalQty += qty;
+    totalValue += value;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.year ?? ''}</td><td>${r.month ?? ''}</td><td>${r.state ?? ''}</td>
+                    <td>${r.hq ?? ''}</td><td>${r.asm ?? ''}</td><td>${r.rsm ?? ''}</td><td>${r.zsm ?? ''}</td>
+                    <td>${r.productgroup ?? ''}</td><td>${r.product ?? ''}</td><td>${r.pack ?? ''}</td><td>${r.composition ?? ''}</td>
+                    <td><b>${qty.toLocaleString('en-IN')}</b></td><td><b>${value.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+    tbody.appendChild(tr);
+  });
+
+  const allDataTotalValue = fullData.reduce((acc, r) => acc + (r.value || 0), 0);
+  const valueDifference = totalValue - allDataTotalValue;
+  const valueDiffClass = valueDifference >= 0 ? 'growth-positive' : 'growth-negative';
+  const valueDiffPercent = allDataTotalValue !== 0 ? ((valueDifference / allDataTotalValue) * 100).toFixed(2) : 'N/A';
+  
+  const allDataTotalQty = fullData.reduce((acc, r) => acc + (r.qty || 0), 0);
+  const qtyDifference = totalQty - allDataTotalQty;
+  const qtyDiffClass = qtyDifference >= 0 ? 'growth-positive' : 'growth-negative';
+  const qtyDiffPercent = allDataTotalQty !== 0 ? ((qtyDifference / allDataTotalQty) * 100).toFixed(2) : 'N/A';
+
+  tfoot.innerHTML = `
+    <tr style="font-weight:bold; background:rgba(255,255,255,0.1);">
+      <td colspan="11" style="text-align:right;">Grand Total</td>
+      <td><b>${totalQty.toLocaleString('en-IN')}</b></td>
+      <td><b>${totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>
+    </tr>
+    <tr class="total-comparison">
+      <td colspan="9" style="text-align:right;">Difference vs. All Data</td>
+      <td><span class="${qtyDiffClass}"><b>${qtyDifference.toLocaleString('en-IN')} (${qtyDiffPercent}%)</b></span></td>
+      <td><span class="${valueDiffClass}"><b>${valueDifference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${valueDiffPercent}%)</b></span></td>
+    </tr>
+  `;
+}
+
+/* Function to sort YoY table */
+function sortYoYTable(columnIndex, tableId) {
+    const table = document.getElementById(tableId);
+    const tbody = table.querySelector('tbody');
+    const headers = table.querySelectorAll('th');
+    const header = headers[columnIndex];
+
+    // Reset all headers
+    headers.forEach(h => {
+        h.classList.remove('sort-asc', 'sort-desc');
+    });
+
+    // Determine new sort direction
+    if (currentSortColumn === columnIndex) {
+        currentSortDirection = (currentSortDirection === 'asc') ? 'desc' : 'asc';
+    } else {
+        currentSortColumn = columnIndex;
+        currentSortDirection = 'asc';
+    }
+    header.classList.add(`sort-${currentSortDirection}`);
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+
+    rows.sort((a, b) => {
+        const aText = a.cells[columnIndex].textContent.trim();
+        const bText = b.cells[columnIndex].textContent.trim();
+
+        let aVal = aText;
+        let bVal = bText;
+
+        // Smart-parsing for numeric and percentage columns
+        if (columnIndex > 0) { // All columns after the first are numeric or percentage
+            aVal = parseFloat(aText.replace(/,/g, '').replace('%', ''));
+            bVal = parseFloat(bText.replace(/,/g, '').replace('%', ''));
+        }
+
+        if (typeof aVal === 'number' && typeof bVal === 'number') {
+            return currentSortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+        } else { // String comparison for the first column
+            return currentSortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+        }
+    });
+
+    // Re-append rows in sorted order
+    rows.forEach(row => tbody.appendChild(row));
+}
+
+/* Function to filter YoY table */
+function filterYoYTable(tableId) {
+    const table = document.getElementById(tableId);
+    const inputs = table.querySelectorAll('thead input');
+    const filterValues = Array.from(inputs).map(input => input.value.toUpperCase());
+    const rows = table.querySelectorAll('tbody tr');
+
+    rows.forEach(row => {
+        let isVisible = true;
+        const cells = row.getElementsByTagName('td');
+        
+        for (let i = 0; i < filterValues.length; i++) {
+            const filterText = filterValues[i];
+            const cell = cells[i];
+
+            if (filterText && cell) {
+                const cellText = (cell.textContent || cell.innerText).toUpperCase();
+                if (cellText.indexOf(filterText) === -1) {
+                    isVisible = false;
+                    break;
+                }
+            }
+        }
+        row.style.display = isVisible ? '' : 'none';
+    });
+}
+
+
+/* Render YoY */
+/* Render YoY */
+function renderYoYTable(data){
+  const table = document.getElementById('yoy-compare-table');
+  const thead = table.querySelector('thead');
+  const tbody = table.querySelector('tbody');
+  thead.innerHTML = '';
+  tbody.innerHTML = '';
+
+  if (data.length === 0) {
+    document.getElementById('yoy-compare-table-message').style.display = 'block';
+    table.style.display = 'none';
+    return;
+  }
+  
+  document.getElementById('yoy-compare-table-message').style.display = 'none';
+  table.style.display = '';
+
+  const years = Array.from(new Set(data.map(d => d.year))).sort((a, b) => a - b);
+  const agg = {};
+  const yearlyTotals = {};
+  years.forEach(y => { yearlyTotals[y] = { qty: 0, value: 0 }; });
+
+  data.forEach(d => {
+    const year = d.year;
+    const qty = d.qty || 0;
+    const value = d.value || 0;
+    const key = d.product || 'Unknown';
+    agg[key] = agg[key] || {};
+    agg[key][year] = agg[key][year] || {qty:0, value:0};
+    agg[key][year].qty += qty;
+    agg[key][year].value += value;
+    if(yearlyTotals[year]) {
+        yearlyTotals[year].qty += qty;
+        yearlyTotals[year].value += value;
+    }
+  });
+
+  // Header Generation with Filter Inputs and onClick for Sorting
+  let h = `<tr><th onclick="sortYoYTable(0, 'yoy-compare-table')" class="sortable">Product<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+  let colIndex = 1;
+  years.forEach((y, i) => {
+    h += `<th onclick="sortYoYTable(${colIndex++}, 'yoy-compare-table')" class="sortable">Qty ${y}<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+    h += `<th onclick="sortYoYTable(${colIndex++}, 'yoy-compare-table')" class="sortable">Val ${y}<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+    if (i > 0) {
+      h += `<th onclick="sortYoYTable(${colIndex++}, 'yoy-compare-table')" class="sortable">+/- Qty<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+      h += `<th onclick="sortYoYTable(${colIndex++}, 'yoy-compare-table')" class="sortable" style="width:80px;">% Growth Qty<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+      h += `<th onclick="sortYoYTable(${colIndex++}, 'yoy-compare-table')" class="sortable">+/- Val<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+      h += `<th onclick="sortYoYTable(${colIndex++}, 'yoy-compare-table')" class="sortable" style="width:80px;">% Growth Val<input type="text" placeholder="Filter..." onkeyup="filterYoYTable('yoy-compare-table')"></th>`;
+    }
+  });
+  h += '</tr>';
+  thead.innerHTML = h;
+
+
+  for (const p in agg) {
+    let rowHtml = `<tr class="yoy-row" data-product="${p}"><td><b>${p}</b></td>`;
+    years.forEach((y, i) => {
+      const currentData = agg[p][y] || { qty: 0, value: 0 };
+      rowHtml += `<td style="text-align:center;"><b>${(currentData.qty).toLocaleString('en-IN')}</b></td><td style="text-align:center;"><b>${(currentData.value).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+
+      if (i > 0) {
+        const prevYear = years[i - 1];
+        const prevData = agg[p][prevYear] || { qty: 0, value: 0 };
+        const qtyDiff = currentData.qty - prevData.qty;
+        const valDiff = currentData.value - prevData.value;
+        const qtyGrowthNum = prevData.qty !== 0 ? ((currentData.qty - prevData.qty) / prevData.qty) * 100 : null;
+        const valGrowthNum = prevData.value !== 0 ? ((currentData.value - prevData.value) / prevData.value) * 100 : null;
+        const qtyGrowth = qtyGrowthNum !== null ? qtyGrowthNum.toFixed(2) + '%' : 'N/A';
+        const valGrowth = valGrowthNum !== null ? valGrowthNum.toFixed(2) + '%' : 'N/A';
+        const qtyGrowthClass = qtyGrowthNum === null ? '' : (qtyGrowthNum >= 0 ? 'growth-positive' : 'growth-negative');
+        const valGrowthClass = valGrowthNum === null ? '' : (valGrowthNum >= 0 ? 'growth-positive' : 'growth-negative');
+        const qtyDiffStyle = qtyDiff < 0 ? 'color:red;' : 'color:darkgreen;';
+        const valDiffStyle = valDiff < 0 ? 'color:red;' : 'color:darkgreen;';
+        rowHtml += `<td style="text-align:center;"><b style="${qtyDiffStyle}">${qtyDiff.toLocaleString('en-IN')}</b></td><td style="text-align:center;" class="${qtyGrowthClass}"><b>${qtyGrowth}</b></td><td style="text-align:center;"><b style="${valDiffStyle}">${valDiff.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td><td style="text-align:center;" class="${valGrowthClass}"><b>${valGrowth}</b></td>`;
+      }
+    });
+    rowHtml += '</tr>';
+    tbody.innerHTML += rowHtml;
+  }
+
+  let tfoot = table.querySelector('tfoot');
+  if (!tfoot) {
+      tfoot = document.createElement('tfoot');
+      table.appendChild(tfoot);
+  }
+
+  // Footer Generation without Qty Totals
+  let tfootHtml = `<tr style="font-weight:bold; background:rgba(255,255,255,0.1);"><td>Total</td>`;
+  years.forEach((y, i) => {
+      const total = yearlyTotals[y];
+      tfootHtml += `<td style="text-align:center;"></td><td style="text-align:center;"><b>${total.value.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+      if (i > 0) {
+          const prevYear = years[i - 1];
+          const prevTotal = yearlyTotals[prevYear];
+          const qtyDiff = total.qty - prevTotal.qty;
+          const valDiff = total.value - prevTotal.value;
+          const qtyGrowthNum = prevTotal.qty !== 0 ? ((total.qty - prevTotal.qty) / prevTotal.qty) * 100 : null;
+          const valGrowthNum = prevTotal.value !== 0 ? ((total.value - prevTotal.value) / prevTotal.value) * 100 : null;
+          const qtyGrowth = qtyGrowthNum !== null ? qtyGrowthNum.toFixed(2) + '%' : 'N/A';
+          const valGrowth = valGrowthNum !== null ? valGrowthNum.toFixed(2) + '%' : 'N/A';
+          const qtyGrowthClass = qtyGrowthNum === null ? '' : (qtyGrowthNum >= 0 ? 'growth-positive' : 'growth-negative');
+          const valGrowthClass = valGrowthNum === null ? '' : (valGrowthNum >= 0 ? 'growth-positive' : 'growth-negative');
+          const qtyDiffStyle = qtyDiff < 0 ? 'color:red;' : 'color:lightgreen;';
+          const valDiffStyle = valDiff < 0 ? 'color:red;' : 'color:lightgreen;';
+          tfootHtml += `<td style="text-align:center;"><b style="${qtyDiffStyle}">${qtyDiff.toLocaleString('en-IN')}</b></td><td style="text-align:center;" class="${qtyGrowthClass}"><b>${qtyGrowth}</b></td><td style="text-align:center;"><b style="${valDiffStyle}">${valDiff.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td><td style="text-align:center;" class="${valGrowthClass}"><b>${valGrowth}</b></td>`;
+      }
+  });
+  tfootHtml += `</tr>`;
+  tfoot.innerHTML = tfootHtml;
+}
+
+function renderTopTables(data, sel) {
+    const valueTable = document.getElementById('top-value-table');
+    const valueTbody = valueTable.querySelector('tbody');
+    const qtyTbody = document.querySelector('#top-qty-table tbody');
+    const degrowthTable = document.getElementById('top-degrowth-table');
+    const degrowthTbody = degrowthTable.querySelector('tbody');
+    const degrowthQtyTable = document.getElementById('top-degrowth-qty-table');
+    const degrowthQtyTbody = degrowthQtyTable.querySelector('tbody');
+
+    const topValueTitle = document.getElementById('top-value-title');
+    const topQtyTitle = document.getElementById('top-qty-title');
+    const topDegrowthTitle = document.getElementById('top-degrowth-title');
+    const topDegrowthQtyTitle = document.getElementById('top-degrowth-qty-title');
+
+    const titleString = getTitleString(sel);
+    topValueTitle.textContent = `Top 10 Products by Value for ${titleString}`;
+    topQtyTitle.textContent = `Top 10 Products by Quantity for ${titleString}`;
+    topDegrowthTitle.textContent = `Top 10 Degrowing Products by Value for ${titleString}`;
+    topDegrowthQtyTitle.textContent = `Top 10 Degrowing Products by Quantity for ${titleString}`;
+    
+    valueTbody.innerHTML = '';
+    qtyTbody.innerHTML = '';
+    degrowthTbody.innerHTML = '';
+    degrowthQtyTbody.innerHTML = '';
+
+    const agg = {};
+    const years = Array.from(new Set(data.map(d => d.year))).sort((a,b) => a-b);
+    let grandTotalValue = 0;
+    let grandTotalQty = 0;
+    
+    data.forEach(row => {
+        const product = row.product || 'Unknown';
+        const value = row.value || 0;
+        const qty = row.qty || 0;
+        grandTotalValue += value;
+        grandTotalQty += qty;
+        agg[product] = agg[product] || { value: 0, qty: 0, years: {} };
+        agg[product].value += value;
+        agg[product].qty += qty;
+        
+        const year = row.year;
+        if(year) {
+            agg[product].years[year] = agg[product].years[year] || { value: 0, qty: 0 };
+            agg[product].years[year].value += value;
+            agg[product].years[year].qty += qty;
+        }
+    });
+
+    const sortedByValue = Object.entries(agg).sort(([, a], [, b]) => b.value - a.value).slice(0, 10);
+    const sortedByQty = Object.entries(agg).sort(([, a], [, b]) => b.qty - a.qty).slice(0, 10);
+
+    const degrowthValueList = [];
+    const degrowthQtyList = [];
+    if (years.length >= 2) {
+      const prevYear = years[years.length - 2];
+      const currYear = years[years.length - 1];
+      for (const product in agg) {
+        const prevValue = agg[product].years[prevYear]?.value || 0;
+        const currValue = agg[product].years[currYear]?.value || 0;
+        const prevQty = agg[product].years[prevYear]?.qty || 0;
+        const currQty = agg[product].years[currYear]?.qty || 0;
+
+        if (prevValue > 0 && currValue < prevValue) {
+          const growth = ((currValue - prevValue) / prevValue) * 100;
+          degrowthValueList.push({
+            product: product,
+            prevValue: prevValue,
+            currValue: currValue,
+            growth: growth
+          });
+        }
+        
+        if (prevQty > 0 && currQty < prevQty) {
+          const growth = ((currQty - prevQty) / prevQty) * 100;
+          degrowthQtyList.push({
+            product: product,
+            prevQty: prevQty,
+            currQty: currQty,
+            growth: growth
+          });
+        }
+      }
+      degrowthValueList.sort((a, b) => a.growth - b.growth);
+      degrowthQtyList.sort((a, b) => a.growth - b.growth);
+    }
+    
+    // Render Top 10 by Value table
+    const valHead = valueTable.querySelector('thead tr');
+    valHead.innerHTML = `<th>Product</th>`;
+    years.forEach(y => valHead.innerHTML += `<th>Value ${y}</th>`);
+    valHead.innerHTML += `<th>+/-</th><th>% Gth</th><th>Total Value</th>`;
+
+    let subTotalValue = 0;
+    sortedByValue.forEach(([product, totals]) => {
+        subTotalValue += totals.value;
+        const tr = document.createElement('tr');
+        let rowHtml = `<td><b>${product}</b></td>`;
+        let prevYearValue = 0;
+        let currYearValue = 0;
+        years.forEach((y, i) => {
+            const val = totals.years[y]?.value || 0;
+            rowHtml += `<td style="text-align:center;"><b>${val.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+            if (i === years.length - 2) prevYearValue = val;
+            if (i === years.length - 1) currYearValue = val;
+        });
+
+        const diff = currYearValue - prevYearValue;
+        const growth = prevYearValue !== 0 ? ((diff / prevYearValue) * 100).toFixed(2) + '%' : 'N/A';
+        const diffClass = diff >= 0 ? 'growth-positive' : 'growth-negative';
+        
+        rowHtml += `<td style="text-align:center;" class="${diffClass}"><b>${diff.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td><td style="text-align:center;" class="${diffClass}"><b>${growth}</b></td><td style="text-align:center;"><b>${totals.value.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+        tr.innerHTML = rowHtml;
+        valueTbody.appendChild(tr);
+    });
+
+    let valueTfoot = valueTable.querySelector('tfoot');
+    if (!valueTfoot) {
+        valueTfoot = document.createElement('tfoot');
+        valueTable.appendChild(valueTfoot);
+    }
+    valueTfoot.innerHTML = `
+        <tr style="font-weight:bold; background:rgba(255,255,255,0.08);"><td colspan="${years.length+2}">Sub Total (Top 10)</td><td style="text-align:center;"><b>${subTotalValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td></tr>
+        <tr style="font-weight:bold; background:rgba(255,255,255,0.1);"><td colspan="${years.length+2}">Grand Total (All)</td><td style="text-align:center;"><b>${data.reduce((acc, row) => acc + (row.value || 0), 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td></tr>
+    `;
+    
+    // Render Top 10 by Quantity table
+    const qtyHead = document.querySelector('#top-qty-table thead tr');
+    qtyHead.innerHTML = `<th>Product</th>`;
+    years.forEach(y => qtyHead.innerHTML += `<th>Qty ${y}</th>`);
+    qtyHead.innerHTML += `<th>+/-</th><th>% Gth</th><th>Total Qty</th>`;
+
+    let subTotalQty = 0;
+    sortedByQty.forEach(([product, totals]) => {
+        subTotalQty += totals.qty;
+        const tr = document.createElement('tr');
+        let rowHtml = `<td><b>${product}</b></td>`;
+        let prevYearQty = 0;
+        let currYearQty = 0;
+        years.forEach((y, i) => {
+            const qty = totals.years[y]?.qty || 0;
+            rowHtml += `<td style="text-align:center;"><b>${qty.toLocaleString('en-IN')}</b></td>`;
+            if (i === years.length - 2) prevYearQty = qty;
+            if (i === years.length - 1) currYearQty = qty;
+        });
+        
+        const diff = currYearQty - prevYearQty;
+        const growth = prevYearQty !== 0 ? ((diff / prevYearQty) * 100).toFixed(2) + '%' : 'N/A';
+        const diffClass = diff >= 0 ? 'growth-positive' : 'growth-negative';
+        
+        rowHtml += `<td style="text-align:center;" class="${diffClass}"><b>${diff.toLocaleString('en-IN')}</b></td><td style="text-align:center;" class="${diffClass}"><b>${growth}</b></td><td style="text-align:center;"><b>${totals.qty.toLocaleString('en-IN')}</b></td>`;
+        tr.innerHTML = rowHtml;
+        qtyTbody.appendChild(tr);
+    });
+    
+    let qtyTfoot = document.querySelector('#top-qty-table tfoot');
+    if (!qtyTfoot) {
+        qtyTfoot = document.createElement('tfoot');
+        document.getElementById('top-qty-table').appendChild(qtyTfoot);
+    }
+    qtyTfoot.innerHTML = `
+        <tr style="font-weight:bold; background:rgba(255,255,255,0.08);"><td colspan="${years.length+2}">Sub Total (Top 10)</td><td style="text-align:center;"><b>${subTotalQty.toLocaleString('en-IN')}</b></td></tr>
+        <tr style="font-weight:bold; background:rgba(255,255,255,0.1);"><td colspan="${years.length+2}">Grand Total (All)</td><td style="text-align:center;"><b>${data.reduce((acc, row) => acc + (row.qty || 0), 0).toLocaleString('en-IN')}</b></td></tr>
+    `;
+
+    // Render Top 10 Degrowing Products by Value table
+    degrowthValueList.slice(0, 10).forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><b>${item.product}</b></td>
+            <td style="text-align:center;"><b>${item.currValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>
+            <td style="text-align:center;"><b>${item.prevValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>
+            <td style="text-align:center;" class="growth-negative"><b>${item.growth.toFixed(2)}%</b></td>
+        `;
+        degrowthTbody.appendChild(tr);
+    });
+    
+    // Render Top 10 Degrowing Products by Quantity table
+    degrowthQtyList.slice(0, 10).forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><b>${item.product}</b></td>
+            <td style="text-align:center;"><b>${item.currQty.toLocaleString('en-IN')}</b></td>
+            <td style="text-align:center;"><b>${item.prevQty.toLocaleString('en-IN')}</b></td>
+            <td style="text-align:center;" class="growth-negative"><b>${item.growth.toFixed(2)}%</b></td>
+        `;
+        degrowthQtyTbody.appendChild(tr);
+    });
+}
+
+function renderCompare10Table(data, sel) {
+    const tableValue = document.getElementById('compare10-table');
+    const tableQty = document.getElementById('compare10-qty-table');
+    
+    const theadValue = tableValue.querySelector('thead');
+    const tbodyValue = tableValue.querySelector('tbody');
+    let tfootValue = tableValue.querySelector('tfoot');
+    if (!tfootValue) {
+        tfootValue = document.createElement('tfoot');
+        tableValue.appendChild(tfootValue);
+    }
+    
+    const theadQty = tableQty.querySelector('thead');
+    const tbodyQty = tableQty.querySelector('tbody');
+    let tfootQty = tableQty.querySelector('tfoot');
+    if (!tfootQty) {
+        tfootQty = document.createElement('tfoot');
+        tableQty.appendChild(tfootQty);
+    }
+
+
+    theadValue.innerHTML = '';
+    tbodyValue.innerHTML = '';
+    tfootValue.innerHTML = '';
+    theadQty.innerHTML = '';
+    tbodyQty.innerHTML = '';
+    tfootQty.innerHTML = '';
+
+    const years = Array.from(new Set(data.map(d => d.year))).sort((a, b) => a - b);
+    const hasMultipleYears = years.length >= 2;
+
+    document.getElementById('compare10-card').style.display = hasMultipleYears ? 'block' : 'none';
+    document.getElementById('compare10-qty-card').style.display = hasMultipleYears ? 'block' : 'none';
+
+    if (!hasMultipleYears) {
+        return;
+    }
+
+    // Prepare data for both tables
+    const topProductsByYear = {};
+    const topProductsByYearQty = {};
+    const yearlyGrandTotals = {};
+    const yearlyGrandTotalsQty = {};
+    const previousYearsTopProducts = new Set();
+    
+    years.forEach(year => {
+        const yearlyData = data.filter(d => d.year === year);
+        const agg = {};
+        const aggQty = {};
+        let grandTotalValue = 0;
+        let grandTotalQty = 0;
+        yearlyData.forEach(row => {
+            const product = row.product || 'Unknown';
+            agg[product] = (agg[product] || 0) + (row.value || 0);
+            aggQty[product] = (aggQty[product] || 0) + (row.qty || 0);
+            grandTotalValue += row.value || 0;
+            grandTotalQty += row.qty || 0;
+        });
+        topProductsByYear[year] = Object.entries(agg).sort(([, a], [, b]) => b - a).slice(0, 10);
+        topProductsByYearQty[year] = Object.entries(aggQty).sort(([, a], [, b]) => b - a).slice(0, 10);
+        yearlyGrandTotals[year] = grandTotalValue;
+        yearlyGrandTotalsQty[year] = grandTotalQty;
+    });
+
+    const maxRank = Math.max(...years.map(y => topProductsByYear[y].length));
+    
+    // Helper function to find a product's rank in a list
+    const findRank = (productName, topProductsList) => {
+        const index = topProductsList.findIndex(([name]) => name === productName);
+        return index !== -1 ? index + 1 : null;
+    };
+    
+    // Render Value Table
+    let headerHtmlValue = '<tr><th rowspan="2">Rank</th>';
+    years.forEach(year => {
+        headerHtmlValue += `<th colspan="3" style="text-align:center;">${year}</th>`;
+    });
+    headerHtmlValue += '</tr><tr>';
+    years.forEach(() => {
+        headerHtmlValue += `<th style="text-align:center;">Product</th><th style="text-align:center;">Value</th><th style="text-align:center;">% Share</th>`;
+    });
+    headerHtmlValue += '</tr>';
+    theadValue.innerHTML = headerHtmlValue;
+
+    for (let i = 0; i < maxRank; i++) {
+        const tr = document.createElement('tr');
+        let rowHtml = '';
+        const rankClass = (i + 1) === 1 ? 'rank-1' : (i + 1) === 2 ? 'rank-2' : (i + 1) === 3 ? 'rank-3' : '';
+        rowHtml += `<td class="${rankClass}" style="text-align:center;"><b>${i + 1}</b></td>`;
+        years.forEach((year, yearIndex) => {
+            const productData = topProductsByYear[year][i];
+            if (productData) {
+                const productName = productData[0];
+                const value = productData[1];
+                const percentage = (value / yearlyGrandTotals[year] * 100).toFixed(2);
+                
+                let highlightClass = '';
+                // Check if the product is not in the previous year's top 10
+                if (yearIndex > 0 && !topProductsByYear[years[yearIndex-1]].some(([name])=>name===productName)) {
+                    highlightClass = 'highlight-product';
+                }
+                
+                rowHtml += `<td class="${highlightClass}"><b>${productName}</b></td>`;
+                rowHtml += `<td style="text-align:center;"><b>${value.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+                rowHtml += `<td style="text-align:center;"><b>${percentage}%</b></td>`;
+            } else {
+                rowHtml += `<td>-</td><td>-</td><td>-</td>`;
+            }
+        });
+        tr.innerHTML = rowHtml;
+        tbodyValue.appendChild(tr);
+    }
+    
+    // Add Footer for Value Table
+    tfootValue.innerHTML = '';
+    const totalTop10RowValue = document.createElement('tr');
+    let totalTop10HtmlValue = `<td><b>Total Top 10</b></td>`;
+    const grandTotalRowValue = document.createElement('tr');
+    let grandTotalHtmlValue = `<td><b>Grand Total</b></td>`;
+    
+    years.forEach(year => {
+        const top10Sum = topProductsByYear[year].reduce((sum, [, val]) => sum + val, 0);
+        const top10Percentage = (top10Sum / yearlyGrandTotals[year] * 100).toFixed(2);
+        totalTop10HtmlValue += `<td colspan="2" style="text-align:center;"><b>${top10Sum.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+        totalTop10HtmlValue += `<td style="text-align:center;"><b>${top10Percentage}%</b></td>`;
+        
+        grandTotalHtmlValue += `<td colspan="3" style="text-align:center;"><b>${yearlyGrandTotals[year].toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+    });
+    totalTop10RowValue.innerHTML = totalTop10HtmlValue;
+    grandTotalRowValue.innerHTML = grandTotalHtmlValue;
+    tfootValue.appendChild(totalTop10RowValue);
+    tfootValue.appendChild(grandTotalRowValue);
+
+    // Render Quantity Table
+    let headerHtmlQty = '<tr><th rowspan="2">Rank</th><th rowspan="2">Change</th>';
+    years.forEach(year => {
+        headerHtmlQty += `<th colspan="2" style="text-align:center;">${year}</th>`;
+    });
+    headerHtmlQty += '</tr><tr>';
+    years.forEach(() => {
+        headerHtmlQty += `<th style="text-align:center;">Product</th><th style="text-align:center;">Quantity</th>`;
+    });
+    headerHtmlQty += '</tr>';
+    theadQty.innerHTML = headerHtmlQty;
+
+    // Compare and render rows
+    for (let i = 0; i < maxRank; i++) {
+        const tr = document.createElement('tr');
+        let rowHtml = '';
+        const rankClass = (i + 1) === 1 ? 'rank-1' : (i + 1) === 2 ? 'rank-2' : (i + 1) === 3 ? 'rank-3' : '';
+        rowHtml += `<td class="${rankClass}" style="text-align:center;"><b>${i + 1}</b></td>`;
+
+        const prevYearTop10 = years.length > 1 ? topProductsByYearQty[years[0]] : [];
+        const currentYearTop10 = topProductsByYearQty[years[1]];
+        const productData = topProductsByYearQty[years[1]][i];
+        
+        // Calculate rank change for the latest year (assuming only two years for comparison)
+        let rankChangeHtml = '<td></td>'; // Default for the first year
+        if (years.length === 2 && productData) {
+            const productName = productData[0];
+            const prevRank = findRank(productName, prevYearTop10);
+            const currentRank = i + 1;
+            
+            if (prevRank === null) {
+                rankChangeHtml = `<td class="new-addition">New Addition</td>`;
+            } else {
+                const rankDifference = prevRank - currentRank;
+                if (rankDifference > 0) {
+                    rankChangeHtml = `<td class="rank-up">▲ ${rankDifference}</td>`;
+                } else if (rankDifference < 0) {
+                    rankChangeHtml = `<td class="rank-down">▼ ${Math.abs(rankDifference)}</td>`;
+                } else {
+                    rankChangeHtml = `<td class="rank-same">—</td>`;
+                }
+            }
+        }
+        rowHtml += rankChangeHtml;
+
+        years.forEach((year, yearIndex) => {
+            const yearTop10 = topProductsByYearQty[year];
+            const productData = yearTop10[i];
+            
+            let highlightClass = '';
+            if (yearIndex > 0) {
+                const prevYearProducts = topProductsByYearQty[years[yearIndex-1]].map(([name]) => name);
+                const currentProduct = productData ? productData[0] : null;
+                if (currentProduct && !prevYearProducts.includes(currentProduct)) {
+                     highlightClass = 'highlight-product';
+                }
+            }
+
+            if (productData) {
+                rowHtml += `<td class="${highlightClass}"><b>${productData[0]}</b></td>`;
+                rowHtml += `<td style="text-align:center;"><b>${productData[1].toLocaleString('en-IN')}</b></td>`;
+            } else {
+                rowHtml += `<td>-</td><td>-</td>`;
+            }
+        });
+        tr.innerHTML = rowHtml;
+        tbodyQty.appendChild(tr);
+    }
+
+    // Add slipped out products to the end of the table
+    if (years.length >= 2) {
+        const prevYearTop10Products = topProductsByYearQty[years[0]].map(([name]) => name);
+        const currentYearTop10Products = topProductsByYearQty[years[1]].map(([name]) => name);
+        const slippedOutProducts = prevYearTop10Products.filter(p => !currentYearTop10Products.includes(p));
+
+        if (slippedOutProducts.length > 0) {
+            slippedOutProducts.forEach(product => {
+                const tr = document.createElement('tr');
+                let rowHtml = `<td></td>`;
+                rowHtml += `<td class="slipped-out">Slipped Out</td>`;
+                rowHtml += `<td class="slipped-out"><b>${product}</b></td>`;
+                rowHtml += `<td colspan="${(years.length - 1) * 2}"></td>`;
+                tr.innerHTML = rowHtml;
+                tbodyQty.appendChild(tr);
+            });
+        }
+    }
+    
+    // Add Footer for Quantity Table
+    tfootQty.innerHTML = '';
+    const totalTop10RowQty = document.createElement('tr');
+    let totalTop10HtmlQty = `<td><b>Total Top 10</b></td><td></td>`;
+    const grandTotalRowQty = document.createElement('tr');
+    let grandTotalHtmlQty = `<td><b>Grand Total</b></td><td></td>`;
+    
+    years.forEach(year => {
+        const top10Sum = topProductsByYearQty[year].reduce((sum, [, val]) => sum + val, 0);
+        totalTop10HtmlQty += `<td colspan="2" style="text-align:center;"><b>${top10Sum.toLocaleString('en-IN')}</b></td>`;
+        
+        grandTotalHtmlQty += `<td colspan="2" style="text-align:center;"><b>${yearlyGrandTotalsQty[year].toLocaleString('en-IN')}</b></td>`;
+    });
+    totalTop10RowQty.innerHTML = totalTop10HtmlQty;
+    grandTotalRowQty.innerHTML = grandTotalHtmlQty;
+    tfootQty.appendChild(totalTop10RowQty);
+    tfootQty.appendChild(grandTotalRowQty);
+}
+
+function drawBrandPieChart(data) {
+    const ctx = document.getElementById('brandPieChart');
+    if (!ctx) return;
+    if (brandPieChart) {
+        brandPieChart.destroy();
+        brandPieChart = null;
+    }
+    const agg = {};
+    data.forEach(row => {
+        const group = row.productgroup || 'Unknown';
+        agg[group] = (agg[group] || 0) + (row.value || 0);
+    });
+    const labels = Object.keys(agg);
+    const chartData = Object.values(agg);
+    const colors = ['#ff6384', '#36a2eb', '#ffce56', '#4bc0c0', '#9966ff', '#ff9f40'];
+    brandPieChart = new Chart(ctx.getContext('2d'), {
+        type: 'pie',
+        data: { labels: labels, datasets: [{ label: 'Sales Value by Brand Group', data: chartData, backgroundColor: colors, }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: false }, legend: { labels: { color: '#333' } } } }
+    });
+}
+
+/* Chart helpers - build datasets */
+function buildChartData(data){
+  const fromMonth = document.getElementById('filter-from-month').value;
+  const toMonth = document.getElementById('filter-to-month').value;
+  const fromIndex = monthsOrder.indexOf(fromMonth);
+  const toIndex = monthsOrder.indexOf(toMonth);
+  const visibleMonths = monthsOrder.slice(fromIndex, toIndex + 1);
+  const years = Array.from(new Set(data.map(d=>d.year))).filter(v=>v!==undefined && v!==null).sort((a,b)=>a-b);
+  const dataByMonth = {}; visibleMonths.forEach(m=>dataByMonth[m] = {});
+  data.forEach(d => {
+    if (!d.month || !visibleMonths.includes(d.month)) return;
+    const m = d.month; const y = String(d.year);
+    if (!dataByMonth[m][y]) dataByMonth[m][y] = {qty:0, value:0};
+    dataByMonth[m][y].qty += (d.qty||0); dataByMonth[m][y].value += (d.value||0);
+  });
+  const colors = ['rgba(54,162,235,0.85)','rgba(255,159,64,0.85)','rgba(75,192,192,0.85)','rgba(153,102,255,0.85)'];
+  const qtyDatasets = years.map((y,i)=>({
+    label: `Qty ${y}`, data: visibleMonths.map(m=> dataByMonth[m][String(y)]?.qty || 0), backgroundColor: colors[i%colors.length]
+  }));
+  const valDatasets = years.map((y,i)=>({
+    label: `Val ${y}`, data: visibleMonths.map(m=> dataByMonth[m][String(y)]?.value || 0), backgroundColor: colors[i%colors.length], borderColor: colors[i%colors.length], pointRadius: 5, pointHoverRadius: 7
+  }));
+  return { labels: visibleMonths, qtyDatasets, valDatasets };
+}
+
+/* Draw horizontal qty chart (Original - by month) */
+function drawQtyChart(data){
+  const built = buildChartData(data);
+  const ctx = document.getElementById('qtyChart'); if (!ctx) return;
+  if (qtyChart) { qtyChart.destroy(); qtyChart = null; }
+  qtyChart = new Chart(ctx.getContext('2d'), {
+    type: 'bar', data: { labels: built.labels, datasets: built.qtyDatasets },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { title: { display: false }, legend:{ labels:{ color:'#333' } } }, scales: { x: { ticks:{ color:'#333' }, grid:{ color:'rgba(0,0,0,0.05)'} }, y: { ticks:{ color:'#333' } } } }
+  });
+}
+
+// Draw horizontal bar chart for quantity by product
+function drawQtyByProductChart(data) {
+  const ctx = document.getElementById('qtyChart'); if (!ctx) return;
+  if (qtyChart) { qtyChart.destroy(); qtyChart = null; }
+  const agg = {};
+  data.forEach(row => { const product = row.product || 'Unknown'; agg[product] = (agg[product] || 0) + (row.qty || 0); });
+  const sortedData = Object.entries(agg).sort(([, a], [, b]) => a - b);
+  const labels = sortedData.map(item => item[0]);
+  const chartData = sortedData.map(item => item[1]);
+  qtyChart = new Chart(ctx.getContext('2d'), {
+    type: 'bar', data: { labels: labels, datasets: [{ label: 'Total Quantity', data: chartData, backgroundColor: 'rgba(75, 192, 192, 0.85)', borderColor: 'rgba(75, 192, 192, 1)', borderWidth: 1 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { title: { display: false }, legend: { display: false } }, scales: { x: { ticks: { color: '#333' }, grid: { color: 'rgba(0,0,0,0.05)' } }, y: { ticks: { color: '#333' } } } }
+  });
+}
+
+/* Draw value line chart */
+function drawValChart(data){
+  const built = buildChartData(data);
+  const ctx = document.getElementById('valChart'); if (!ctx) return;
+  if (valChart) { valChart.destroy(); valChart = null; }
+  valChart = new Chart(ctx.getContext('2d'), {
+    type: 'line', data: { labels: built.labels, datasets: built.valDatasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: false }, legend:{ labels:{ color:'#333' } } }, scales: { x: { ticks:{ color:'#333' }, grid:{ color:'rgba(0,0,0,0.05)'} }, y: { ticks:{ color:'#333' } } } }
+  });
+}
+
+/* Draw Pie chart for multi-year value */
+function drawValuePieChart(data, years) {
+    const ctx = document.getElementById('pieChart'); if (!ctx) return;
+    if (pieChart) { pieChart.destroy(); pieChart = null; }
+    const dataByYear = {};
+    years.forEach(y => dataByYear[y] = 0);
+    data.forEach(row => { if (years.includes(String(row.year))) { dataByYear[String(row.year)] += row.value || 0; } });
+    const chartData = years.map(y => dataByYear[y]);
+    const colors = ['#ff6384', '#36a2eb', '#ffce56', '#4bc0c0', '#9966ff', '#ff9f40'];
+    pieChart = new Chart(ctx.getContext('2d'), {
+        type: 'pie', data: { labels: years, datasets: [{ label: 'Sales Value', data: chartData, backgroundColor: years.map((y, i) => colors[i % colors.length]), }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: false }, legend:{ labels:{ color:'#333' } } } }
+    });
+}
+function renderMonthSummary(data, sel){
+  const table = document.getElementById('month-summary-table');
+  if(!table) return;
+  const thead = table.querySelector('thead');
+  const tbody = table.querySelector('tbody');
+  let tfoot = table.querySelector('tfoot');
+  if (!tfoot) {
+      tfoot = document.createElement('tfoot');
+      table.appendChild(tfoot);
+  }
+  thead.innerHTML = '';
+  tbody.innerHTML = '';
+  tfoot.innerHTML = '';
+
+  const years = Array.from(new Set(data.map(d => d.year))).sort((a,b) => a-b);
+  const fromMonth = sel['from-month'];
+  const toMonth = sel['to-month'];
+  const fromIndex = monthsOrder.indexOf(fromMonth);
+  const toIndex = monthsOrder.indexOf(toMonth);
+  const visibleMonths = monthsOrder.slice(fromIndex, toIndex + 1);
+
+  const monthAgg = {};
+  visibleMonths.forEach(m => {
+    monthAgg[m] = {};
+    years.forEach(y => monthAgg[m][y] = 0);
+  });
+  
+  data.forEach(r => {
+    const month = r.month;
+    const year = r.year;
+    const value = r.value || 0;
+    if (monthAgg[month] && monthAgg[month][year] !== undefined) {
+      monthAgg[month][year] += value;
+    }
+  });
+
+  // Create table header
+  let headerHtml = '<tr><th>Month</th>';
+  years.forEach(y => {
+    headerHtml += `<th>Value ${y}</th>`;
+    if(years.length > 1) {
+      headerHtml += `<th>% Gth ${y}</th>`;
+    }
+  });
+  headerHtml += '</tr>';
+  thead.innerHTML = headerHtml;
+
+  // Calculate totals for filtered data
+  let filteredTotals = {};
+  years.forEach(y => filteredTotals[y] = 0);
+  
+  visibleMonths.forEach(m => {
+    const tr = document.createElement('tr');
+    let rowHtml = `<td><b>${m}</b></td>`;
+    years.forEach((y, i) => {
+      const currentValue = monthAgg[m][y];
+      rowHtml += `<td><b>${currentValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+      filteredTotals[y] += currentValue;
+
+      if(years.length > 1) {
+        const prevYear = years[i - 1];
+        const prevValue = monthAgg[m][prevYear] || 0;
+        const growth = prevValue !== 0 ? ((currentValue - prevValue) / prevValue) * 100 : 0;
+        const growthClass = growth >= 0 ? 'growth-positive' : 'growth-negative';
+        rowHtml += `<td class="${growthClass}"><b>${growth.toFixed(2)}%</b></td>`;
+      }
+    });
+    tr.innerHTML = rowHtml;
+    tbody.appendChild(tr);
+  });
+
+  // Calculate totals for all data
+  let allTotals = {};
+  Array.from(new Set(fullData.map(d=>d.year))).sort((a,b)=>a-b).forEach(y => {
+    allTotals[y] = fullData.filter(r => r.year == y).reduce((acc, r) => acc + (r.value || 0), 0);
+  });
+
+
+  // Create footer rows
+  let filteredTotalRowHtml = '<tr><td><b>Grand Total (Filtered)</b></td>';
+  let allTotalRowHtml = '<tr><td><b>Grand Total (All Data)</b></td>';
+  
+  years.forEach((y, i) => {
+    // Filtered Totals
+    filteredTotalRowHtml += `<td><b>${filteredTotals[y].toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+    if (i > 0) {
+      const prevYearTotal = filteredTotals[years[i-1]] || 0;
+      const growth = prevYearTotal !== 0 ? ((filteredTotals[y] - prevYearTotal) / prevYearTotal) * 100 : 0;
+      const growthClass = growth >= 0 ? 'growth-positive' : 'growth-negative';
+      filteredTotalRowHtml += `<td class="${growthClass}"><b>${growth.toFixed(2)}%</b></td>`;
+    }
+
+    // All Data Totals
+    allTotalRowHtml += `<td><b>${allTotals[y].toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+    if (i > 0) {
+      const prevYearTotal = allTotals[years[i-1]] || 0;
+      const growth = prevYearTotal !== 0 ? ((allTotals[y] - prevYearTotal) / prevYearTotal) * 100 : 0;
+      const growthClass = growth >= 0 ? 'growth-positive' : 'growth-negative';
+      allTotalRowHtml += `<td class="${growthClass}"><b>${growth.toFixed(2)}%</b></td>`;
+    }
+  });
+
+  filteredTotalRowHtml += '</tr>';
+  allTotalRowHtml += '</tr>';
+  
+  tfoot.innerHTML = filteredTotalRowHtml + allTotalRowHtml;
+}
+
+function renderTrendAnalysisTable(data, sel) {
+    const table = document.getElementById('trend-analysis-table');
+    if (!table) return;
+    const tbody = table.querySelector('tbody');
+    tbody.innerHTML = '';
+
+    const years = Array.from(new Set(data.map(d => d.year))).sort((a,b) => a-b);
+    const year = years.length === 1 ? years[0] : null;
+
+    if (!year) {
+        document.getElementById('trend-analysis-card').style.display = 'none';
+        return;
+    } else {
+        document.getElementById('trend-analysis-card').style.display = 'block';
+    }
+
+    const monthData = {};
+    monthsOrder.forEach(m => monthData[m] = { value: 0, qty: 0 });
+    data.filter(r => r.year == year).forEach(r => {
+        monthData[r.month].value += r.value;
+        monthData[r.month].qty += r.qty;
+    });
+
+    const monthlyValues = monthsOrder.map(m => monthData[m].value);
+    const monthlyQties = monthsOrder.map(m => monthData[m].qty);
+    const movingAveragesValue = [];
+    const movingAveragesQty = [];
+
+    for (let i = 0; i < monthlyValues.length; i++) {
+        const slice = monthlyValues.slice(Math.max(0, i - 2), i + 1);
+        const sum = slice.reduce((a, b) => a + b, 0);
+        movingAveragesValue.push(sum / slice.length);
+    }
+    
+    for (let i = 0; i < monthlyQties.length; i++) {
+        const slice = monthlyQties.slice(Math.max(0, i - 2), i + 1);
+        const sum = slice.reduce((a, b) => a + b, 0);
+        movingAveragesQty.push(sum / slice.length);
+    }
+
+    monthsOrder.forEach((month, i) => {
+        const prevValue = i > 0 ? monthlyValues[i-1] : 0;
+        const currentValue = monthlyValues[i];
+        const valueGrowth = prevValue !== 0 ? ((currentValue - prevValue) / prevValue) * 100 : 0;
+
+        const prevQty = i > 0 ? monthlyQties[i-1] : 0;
+        const currentQty = monthlyQties[i];
+        const qtyGrowth = prevQty !== 0 ? ((currentQty - prevQty) / prevQty) * 100 : 0;
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><b>${month}</b></td>
+            <td><b>${currentValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>
+            <td class="${valueGrowth >= 0 ? 'growth-positive' : 'growth-negative'}"><b>${valueGrowth.toFixed(2)}%</b></td>
+            <td><b>${movingAveragesValue[i].toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>
+            <td><b>${currentQty.toLocaleString('en-IN')}</b></td>
+            <td class="${qtyGrowth >= 0 ? 'growth-positive' : 'growth-negative'}"><b>${qtyGrowth.toFixed(2)}%</b></td>
+            <td><b>${movingAveragesQty[i].toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderProductGroupComparison(data, sel) {
+    const table = document.getElementById('product-group-comparison-table');
+    const thead = table.querySelector('thead');
+    const tbody = table.querySelector('tbody');
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+
+    const years = Array.from(new Set(data.map(d => d.year))).sort((a,b) => a-b);
+    const fromMonth = sel['from-month'];
+    const toMonth = sel['to-month'];
+    const fromIndex = monthsOrder.indexOf(fromMonth);
+    const toIndex = monthsOrder.indexOf(toMonth);
+    const visibleMonths = monthsOrder.slice(fromIndex, toIndex + 1);
+    
+    const agg = {};
+    data.forEach(d => {
+        const group = d.productgroup || 'Unknown';
+        const year = d.year;
+        const month = d.month;
+        const value = d.value || 0;
+        agg[group] = agg[group] || {};
+        agg[group][year] = agg[group][year] || {};
+        agg[group][year][month] = (agg[group][year][month] || 0) + value;
+    });
+
+    let headerHtml = '<tr><th>Product Group</th>';
+    if (years.length > 1) {
+        years.forEach(y => headerHtml += `<th style="text-align:center;">Value ${y}</th>`);
+        headerHtml += `<th style="text-align:center;">% YoY Growth</th>`;
+    } else {
+        headerHtml += `<th style="text-align:center;">Total Value</th>`;
+        visibleMonths.forEach(m => headerHtml += `<th style="text-align:center;">${m} Value</th>`);
+    }
+    headerHtml += '</tr>';
+    thead.innerHTML = headerHtml;
+
+    const sortedGroups = Object.keys(agg).sort();
+    sortedGroups.forEach(group => {
+        const tr = document.createElement('tr');
+        let rowHtml = `<td><b>${group}</b></td>`;
+
+        if (years.length > 1) {
+            let prevYearTotal = agg[group][years[years.length-2]] ? Object.values(agg[group][years[years.length-2]]).reduce((a,b)=>a+b,0) : 0;
+            let currYearTotal = agg[group][years[years.length-1]] ? Object.values(agg[group][years[years.length-1]]).reduce((a,b)=>a+b,0) : 0;
+            
+            years.forEach(y => {
+              const yearTotal = agg[group][y] ? Object.values(agg[group][y]).reduce((a,b)=>a+b,0) : 0;
+              rowHtml += `<td style="text-align:center;"><b>${yearTotal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+            });
+
+            const growth = prevYearTotal !== 0 ? ((currYearTotal - prevYearTotal) / prevYearTotal) * 100 : 0;
+            const growthClass = growth >= 0 ? 'growth-positive' : 'growth-negative';
+            rowHtml += `<td style="text-align:center;" class="${growthClass}"><b>${growth.toFixed(2)}%</b></td>`;
+        } else {
+            const year = years[0];
+            const totalValue = agg[group][year] ? Object.values(agg[group][year]).reduce((a,b)=>a+b,0) : 0;
+            rowHtml += `<td style="text-align:center;"><b>${totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+            visibleMonths.forEach(m => {
+                const monthValue = agg[group][year][m] || 0;
+                rowHtml += `<td style="text-align:center;"><b>${monthValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></td>`;
+            });
+        }
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+    });
+}
+
+function enforceToggles() {
+    document.querySelectorAll('.view-toggle').forEach(sel => {
+        const targetId = sel.dataset.target;
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+        const parentCard = targetEl.closest('.card');
+        if (!parentCard) return;
+        if (sel.value === 'hide') {
+            parentCard.style.display = 'none';
+        } else {
+            if (parentCard.style.display !== 'none') {
+                parentCard.style.display = 'block';
+            }
+        }
+    });
+}
+
+function generateDashboardInsight() {
+  const table = document.getElementById('yoy-compare-table');
+  const tfoot = table.querySelector('tfoot');
+  if (!tfoot) {
+    document.getElementById('insightBox').innerText = "🤔 Not enough data to generate insight.";
+    return;
+  }
+  const rows = tfoot.querySelectorAll('tr');
+  if (!rows.length) {
+    document.getElementById('insightBox').innerText = "🤔 Not enough data for a year-over-year insight.";
+    return;
+  }
+  const lastRow = rows[rows.length - 1];
+  const cells = lastRow.querySelectorAll('td');
+  if (cells.length < 8) {
+    document.getElementById('insightBox').innerText = "🤔 Not enough data for a year-over-year insight.";
+    return;
+  }
+  const qtyGrowth = cells[cells.length - 2].textContent;
+  const valGrowth = cells[cells.length - 1].textContent;
+  let message = "";
+  const qtyPercent = parseFloat(qtyGrowth.replace('%', '').replace(/,/g, ''));
+  const valPercent = parseFloat(valGrowth.replace('%', '').replace(/,/g, ''));
+  
+  const isNational = document.getElementById('filter-state').value === '';
+  const scope = isNational ? 'National sales' : 'Filtered sales';
+
+  if (isNaN(qtyPercent) || isNaN(valPercent)) {
+    message = "🤔 No year-over-year data is available to generate a sales insight. Please ensure you have data for at least two consecutive years.";
+  } else if (qtyPercent > 0 && valPercent > 0) {
+    const growthMessage = `📈 Excellent! ${scope} are showing strong growth. Quantity increased by ${qtyPercent}% and value by ${valPercent}%. This indicates a healthy market with increasing demand and pricing power.`;
+    message = growthMessage;
+  } else if (qtyPercent < 0 && valPercent < 0) {
+    const declineMessage = `📉 Caution! ${scope} have declined, with a ${Math.abs(qtyPercent)}% drop in quantity and a ${Math.abs(valPercent)}% drop in value. Reviewing product performance and market strategy is recommended.`;
+    message = declineMessage;
+  } else if (qtyPercent >= 0 && valPercent < 0) {
+    const mixedMessage = `⚖️ Mixed signals detected. ${scope} quantity grew by ${qtyPercent}% but value dropped by ${Math.abs(valPercent)}%. This could be due to a decline in average selling price, a shift towards lower-priced products, or aggressive discounting.`;
+    message = mixedMessage;
+  } else if (qtyPercent < 0 && valGrowth >= 0) {
+    const mixedMessage = `📊 Interesting trend! ${scope} quantity decreased by ${Math.abs(qtyPercent)}% while value grew by ${valPercent}%. This suggests a successful shift towards high-value products or an increase in average pricing.`;
+    message = mixedMessage;
+  } else {
+    message = "📌 Sales data shows a mixed trend. A more detailed product-wise analysis is recommended to uncover specific drivers of performance.";
+  }
+  
+  document.getElementById('insightBox').innerText = message;
+}
+
+function exportTableToExcelWithTitle(tableId, filename = 'export', title) {
+  const table = document.getElementById(tableId);
+  if (!table) { alert('Table not found'); return; }
+  
+  const tableClone = table.cloneNode(true);
+  
+  // Remove filter inputs from the cloned table
+  tableClone.querySelectorAll('thead th input').forEach(input => input.remove());
+
+  // Add a title row to the top of the table
+  const newTableHtml = `<table><tr><th colspan="${tableClone.rows[0].cells.length}">${title}</th></tr>` + tableClone.innerHTML + `</table>`;
+
+  const html = newTableHtml.replace(/ /g, '%20');
+  const a = document.createElement('a');
+  a.href = 'data:application/vnd.ms-excel,' + html;
+  a.download = filename + '.xls';
+  a.click();
+}
+
+function getTitleString(sel) {
+    const titleParts = [];
+    const fromMonth = document.getElementById('filter-from-month').value;
+    const toMonth = document.getElementById('filter-to-month').value;
+
+    if (fromMonth && toMonth) {
+      titleParts.push(`From-month: ${fromMonth}`);
+      titleParts.push(`To-month: ${toMonth}`);
+    }
+    
+    ['year', 'state', 'hq', 'asm', 'rsm', 'zsm', 'productgroup', 'product'].forEach(key => {
+        const value = sel[key];
+        if (value && value !== 'All' && !Array.isArray(value)) {
+            titleParts.push(`${prettify(key)}: ${value}`);
+        }
+    });
+
+    if (titleParts.length > 0) {
+        return titleParts.join(' | ');
+    } else {
+        return 'All India';
+    }
+}
+
+/* Modal Logic */
+function openProductModal(productName) {
+    const modal = document.getElementById('product-modal');
+    modal.classList.remove('hidden');
+
+    const productData = currentFiltered.filter(d => d.product === productName);
+    const years = Array.from(new Set(productData.map(d => d.year))).sort((a,b) => a-b);
+    let chartYears = years;
+    if (years.length > 2) {
+        chartYears = years.slice(-2);
+    }
+
+    const sel = {};
+    document.querySelectorAll('#filters select').forEach(s => {
+        const key = s.id.replace('filter-','');
+        if (s.multiple) {
+            const vals = Array.from(s.selectedOptions).map(o => o.value).filter(v => v);
+            sel[key] = vals;
+        } else {
+            if (s.value) sel[key] = s.value;
+        }
+    });
+    
+    let filterTitle = ``;
+    const fromMonth = document.getElementById('filter-from-month').value;
+    const toMonth = document.getElementById('filter-to-month').value;
+
+    const filterParts = [];
+    if (fromMonth && toMonth) {
+      filterParts.push(`From-Month: ${fromMonth}, To-Month: ${toMonth}`);
+    }
+    
+    ['year', 'state', 'hq', 'asm', 'rsm', 'zsm', 'productgroup'].forEach(key => {
+        const value = sel[key];
+        if (value && value !== 'All' && !Array.isArray(value)) {
+            filterParts.push(`${prettify(key)}: ${value}`);
+        }
+    });
+
+    filterTitle = filterParts.length > 0 ? `(${filterParts.join(' | ')})` : `(All India)`;
+    
+    document.getElementById('modal-product-title').textContent = `${productName} Performance Analysis ${filterTitle}`;
+    
+    renderModalTable(productData, chartYears);
+    drawModalCharts(productData, chartYears);
+    generateModalInsights(productData, chartYears, productName);
+}
+
+function closeProductModal() {
+    const modal = document.getElementById('product-modal');
+    modal.classList.add('hidden');
+    if (modalQtyChart) { modalQtyChart.destroy(); modalQtyChart = null; }
+    if (modalValChart) { modalValChart.destroy(); modalValChart = null; }
+}
+
+function renderModalTable(data, years) {
+    const table = document.getElementById('modal-data-table');
+    const thead = table.querySelector('thead tr');
+    const tbody = table.querySelector('tbody');
+    let tfoot = table.querySelector('tfoot');
+    if (!tfoot) {
+        tfoot = document.createElement('tfoot');
+        table.appendChild(tfoot);
+    }
+
+    thead.innerHTML = '<th class="px-4 py-2 border">Month</th>';
+    tbody.innerHTML = '';
+    tfoot.innerHTML = '';
+
+
+    years.forEach(year => {
+        thead.innerHTML += `<th class="px-4 py-2 border text-center">Qty ${year}</th>`;
+        thead.innerHTML += `<th class="px-4 py-2 border text-center">Value ${year}</th>`;
+    });
+
+    const monthlyData = {};
+    const monthlyTotals = {};
+    let grandTotalQty = 0;
+    let grandTotalValue = 0;
+
+    monthsOrder.forEach(month => {
+        monthlyData[month] = {};
+        monthlyTotals[month] = {qty: 0, value: 0};
+        years.forEach(year => {
+            monthlyData[month][year] = { qty: 0, value: 0 };
+        });
+    });
+
+    data.forEach(row => {
+        if (monthlyData[row.month] && monthlyData[row.month][row.year]) {
+            monthlyData[row.month][row.year].qty += row.qty;
+            monthlyData[row.month][row.year].value += row.value;
+        }
+    });
+
+    monthsOrder.forEach(month => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-4 py-2 border">${month}</td>`;
+        years.forEach(year => {
+            const qty = monthlyData[month][year].qty;
+            const value = monthlyData[month][year].value;
+            tr.innerHTML += `<td class="px-4 py-2 border text-center">${qty.toLocaleString('en-IN')}</td>`;
+            tr.innerHTML += `<td class="px-4 py-2 border text-center">${value.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`;
+            monthlyTotals[month].qty += qty;
+            monthlyTotals[month].value += value;
+            grandTotalQty += qty;
+            grandTotalValue += value;
+        });
+        tbody.appendChild(tr);
+    });
+
+    // Calculate growth percentages for totals
+    const prevYear = years[years.length - 2];
+    const currYear = years[years.length - 1];
+    const prevYearTotalQty = data.filter(d => d.year == prevYear).reduce((acc, d) => acc + (d.qty || 0), 0);
+    const currYearTotalQty = data.filter(d => d.year == currYear).reduce((acc, d) => acc + (d.qty || 0), 0);
+    const prevYearTotalValue = data.filter(d => d.year == prevYear).reduce((acc, d) => acc + (d.value || 0), 0);
+    const currYearTotalValue = data.filter(d => d.year == currYear).reduce((acc, d) => acc + (d.value || 0), 0);
+    
+    const qtyGrowth = prevYearTotalQty !== 0 ? (((currYearTotalQty - prevYearTotalQty) / prevYearTotalQty) * 100).toFixed(2) : 'N/A';
+    const valGrowth = prevYearTotalValue !== 0 ? (((currYearTotalValue - prevYearTotalValue) / prevYearTotalValue) * 100).toFixed(2) : 'N/A';
+    
+    const qtyGrowthClass = qtyGrowth >= 0 ? 'growth-positive' : 'growth-negative';
+    const valGrowthClass = valGrowth >= 0 ? 'growth-positive' : 'growth-negative';
+
+    const totalRow = `
+        <tr>
+            <td class="font-bold border text-right">Total</td>
+            ${years.map(y => `
+                <td class="text-center font-bold border">${data.filter(d => d.year == y).reduce((acc, d) => acc + (d.qty || 0), 0).toLocaleString('en-IN')}</td>
+                <td class="text-center font-bold border">${data.filter(d => d.year == y).reduce((acc, d) => acc + (d.value || 0), 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            `).join('')}
+        </tr>
+    `;
+
+    const growthRow = `
+        <tr class="total-comparison">
+            <td colspan="${(years.length * 2) - 2}" class="text-right">Total Growth</td>
+            <td class="text-center">
+              <span class="${qtyGrowthClass}">${qtyGrowth}%</span>
+            </td>
+            <td class="text-center">
+              <span class="${valGrowthClass}">${valGrowth}%</span>
+            </td>
+        </tr>
+    `;
+
+    tfoot.innerHTML = totalRow + (years.length > 1 ? growthRow : '');
+}
+
+function drawModalCharts(data, years) {
+    const qtyCtx = document.getElementById('modalQtyChart').getContext('2d');
+    const valCtx = document.getElementById('modalValChart').getContext('2d');
+
+    if (modalQtyChart) modalQtyChart.destroy();
+    if (modalValChart) modalValChart.destroy();
+
+    const chartData = {};
+    const datasets = years.map((year, i) => ({
+        label: `${year}`,
+        data: [],
+        borderColor: ['#ff6384', '#36a2eb'][i],
+        backgroundColor: ['rgba(255, 99, 132, 0.5)', 'rgba(54, 162, 235, 0.5)'][i],
+        fill: false,
+    }));
+
+    monthsOrder.forEach(month => {
+        chartData[month] = {};
+        years.forEach((year, i) => {
+            const monthDataFiltered = data.filter(d => d.month === month && d.year === year);
+            const qty = monthDataFiltered.reduce((acc, d) => acc + d.qty, 0);
+            const val = monthDataFiltered.reduce((acc, d) => acc + d.value, 0);
+            if (!datasets[i].data[monthsOrder.indexOf(month)]) {
+                datasets[i].data[monthsOrder.indexOf(month)] = { qty: 0, value: 0 };
+            }
+            datasets[i].data[monthsOrder.indexOf(month)].qty += qty;
+            datasets[i].data[monthsOrder.indexOf(month)].value += val;
+        });
+    });
+
+    modalQtyChart = new Chart(qtyCtx, {
+        type: 'line',
+        data: {
+            labels: monthsOrder,
+            datasets: datasets.map(d => ({ ...d, data: d.data.map(item => item.qty), label: `Quantity ${d.label}` })),
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { title: { display: true, text: 'Monthly Quantity Trend', color: '#333' } },
+            scales: { x: { ticks: { color: '#333' } }, y: { ticks: { color: '#333' } } }
+        }
+    });
+
+    modalValChart = new Chart(valCtx, {
+        type: 'line',
+        data: {
+            labels: monthsOrder,
+            datasets: datasets.map(d => ({ ...d, data: d.data.map(item => item.value), label: `Value ${d.label}` })),
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { title: { display: true, text: 'Monthly Value Trend', color: '#333' } },
+            scales: { x: { ticks: { color: '#333' } }, y: { ticks: { color: '#333' } } }
+        }
+    });
+}
+
+function generateModalInsights(data, years, productName) {
+    const insightBox = document.getElementById('modal-insights');
+    const trendsInsightBox = document.getElementById('modal-trends-insights');
+    const trendsInsightCard = document.getElementById('modal-trends-insights-card');
+
+    // Default insight generation
+    const annualTotals = {};
+    let totalValue = 0;
+    
+    years.forEach(year => {
+        const yearData = data.filter(d => d.year === year);
+        const qty = yearData.reduce((acc, d) => acc + d.qty, 0);
+        const value = yearData.reduce((acc, d) => acc + d.value, 0);
+        annualTotals[year] = { qty, value };
+        totalValue += value;
+    });
+
+    let insightText = `The **${productName}** product has an overall total value of **₹${totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}** across the selected period.\n\n`;
+
+    const monthlyData = {};
+    monthsOrder.forEach(month => {
+        monthlyData[month] = {};
+        years.forEach(year => {
+            const monthDataFiltered = data.filter(d => d.month === month && d.year === year);
+            monthlyData[month][year] = { 
+                qty: monthDataFiltered.reduce((acc, d) => acc + d.qty, 0),
+                value: monthDataFiltered.reduce((acc, d) => acc + d.value, 0)
+            };
+        });
+    });
+
+    if (years.length === 1) {
+        const year = years[0];
+        const highestValueMonth = monthsOrder.reduce((maxMonth, currentMonth) => 
+            (monthlyData[currentMonth][year]?.value || 0) > (monthlyData[maxMonth][year]?.value || 0) ? currentMonth : maxMonth, monthsOrder[0]);
+        
+        const highestValue = (monthlyData[highestValueMonth][year]?.value || 0);
+
+        insightText += `In **${year}**, sales were concentrated in **${highestValueMonth}**, which recorded the highest value of **₹${highestValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}**. The product's performance showed a clear seasonal peak.`;
+    } else if (years.length >= 2) {
+        const [prevYear, currYear] = [years[years.length - 2], years[years.length - 1]];
+        const prevData = annualTotals[prevYear];
+        const currData = annualTotals[currYear];
+        const valueGrowth = prevData.value > 0 ? (((currData.value - prevData.value) / prevData.value) * 100).toFixed(2) : 'N/A';
+        const qtyGrowth = prevData.qty > 0 ? (((currData.qty - prevData.qty) / prevData.qty) * 100).toFixed(2) : 'N/A';
+        
+        insightText += `Comparing **${prevYear}** and **${currYear}**, the product's sales value changed by **${valueGrowth}%** and quantity by **${qtyGrowth}%**. `;
+        
+        if (valueGrowth > 0 && qtyGrowth > 0) {
+            insightText += `This positive trend in both value and quantity shows healthy growth and increasing market acceptance year-over-year.`;
+        } else if (valueGrowth < 0 && qtyGrowth < 0) {
+            insightText += `This decline in both value and quantity signals a need to investigate market challenges or competition impacting this product.`;
+        } else if (valueGrowth > 0 && qtyGrowth < 0) {
+            insightText += `Despite a decrease in quantity, the value has grown. This indicates a successful shift towards selling at higher price points or a focus on more valuable SKUs.`;
+        } else if (valueGrowth < 0 && qtyGrowth > 0) {
+            insightText += `The increase in quantity combined with a drop in value suggests aggressive discounting or a shift towards lower-priced product variants.`;
+        }
+        
+        const highestValueMonthCurr = monthsOrder.reduce((maxMonth, currentMonth) => 
+            (monthlyData[currentMonth][currYear]?.value || 0) > (monthlyData[maxMonth][currYear]?.value || 0) ? currentMonth : maxMonth, monthsOrder[0]);
+        const highestValueCurr = monthlyData[highestValueMonthCurr][currYear].value;
+        
+        insightText += ` In ${currYear}, the peak performance month was **${highestValueMonthCurr}**, with sales of **₹${highestValueCurr.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}**.`;
+    }
+
+    insightBox.innerHTML = insightText.replace(/\n/g, '<br>');
+
+    // Trends insight generation (for managers)
+    trendsInsightCard.style.display = 'none';
+    if (trendsData) {
+      const productTrends = trendsData.find(d => d.product.toLowerCase() === productName.toLowerCase());
+      if (productTrends) {
+        let trendMessage = `The composition of this product, **${productTrends.composition}**, shows a Google Trends score of **${productTrends.google_trends}**. This can indicate its popularity and market interest.`;
+        trendsInsightBox.innerHTML = trendMessage;
+        trendsInsightCard.style.display = 'block';
+      }
+    }
+}
+
+
+function exportModalToPng() {
+  const content = document.getElementById('modal-content-to-export');
+  const modalTitle = document.getElementById('modal-product-title').textContent.replace(/ /g, '_');
+  const fileName = `${modalTitle}_dashboard.png`;
+
+  html2canvas(content, { 
+    scale: 2, 
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: '#f3f4f6' 
+  }).then(canvas => {
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = fileName;
+    link.click();
+  });
+}
+
+function exportModalToPdf() {
+  const content = document.getElementById('modal-content-to-export');
+  const modalTitle = document.getElementById('modal-product-title').textContent.replace(/ /g, '_');
+  const fileName = `${modalTitle}_dashboard.pdf`;
+  const { jsPDF } = window.jspdf;
+
+  html2canvas(content, { 
+    scale: 2, 
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: '#f3f4f6' 
+  }).then(canvas => {
+    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const imgProps= pdf.getImageProperties(imgData);
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+    if (pdfHeight > pdf.internal.pageSize.getHeight()) {
+      pdf.addPage();
+    }
+    
+    pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+    pdf.save(fileName);
+  });
+}
+
+function exportTableToPdf(tableId, filename = 'export', title) {
+    const table = document.getElementById(tableId);
+    if (!table) {
+        alert('Table not found');
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+
+    // Create a temporary element to hold the table with the title
+    const exportDiv = document.createElement('div');
+    exportDiv.style.padding = '20px';
+    exportDiv.style.backgroundColor = '#fff';
+    
+    const titleEl = document.createElement('h1');
+    titleEl.textContent = title;
+    titleEl.style.fontSize = '24px';
+    titleEl.style.fontWeight = 'bold';
+    titleEl.style.marginBottom = '20px';
+    exportDiv.appendChild(titleEl);
+
+    // Clone the table to avoid modifying the original and remove filter inputs
+    const tableClone = table.cloneNode(true);
+    tableClone.style.borderCollapse = 'collapse';
+    tableClone.style.width = '100%';
+    tableClone.style.fontSize = '12px';
+    
+    tableClone.querySelectorAll('th, td').forEach(cell => {
+        cell.style.padding = '8px';
+        cell.style.border = '1px solid #ccc';
+    });
+    tableClone.querySelectorAll('thead th input').forEach(input => input.remove());
+
+    exportDiv.appendChild(tableClone);
+    
+    document.body.appendChild(exportDiv);
+
+    html2canvas(exportDiv, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#f3f4f6'
+    }).then(canvas => {
+        const imgData = canvas.toDataURL('image/jpeg', 1.0);
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const imgProps = pdf.getImageProperties(imgData);
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+        if (pdfHeight > pdf.internal.pageSize.getHeight()) {
+            pdf.addPage();
+        }
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+        pdf.save(filename + '.pdf');
+        
+        // Clean up the temporary element
+        document.body.removeChild(exportDiv);
+    });
+}
+</script>
+</body>
+</html>
